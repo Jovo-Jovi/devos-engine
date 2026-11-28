@@ -98,8 +98,11 @@ test("adopt-handover.test.mjs (a) a handed-over project is surveyed as handover,
     assert.equal(check.stdout.includes("Ready: yes. Nothing was changed."), true, check.stdout);
     const runs = t.toolRuns();
     // Anything but yes stops, and nothing changes.
-    const stopped = t.run([t.folder], "no\n");
+    // E88 (PR-111): a handed-over project keeps its own plan, and is never asked one.
+    const stopped = t.run([t.folder, "--plan", "open"], "no\n");
     assert.equal(stopped.status, 0, stopped.stdout + stopped.stderr);
+    assert.equal(stopped.stdout.includes("devos: this project keeps its own plan in docs/PHASES.md; --plan is not used\n"), true, stopped.stdout);
+    assert.equal(stopped.stdout.includes("What DEV_OS plans"), false, stopped.stdout);
     assert.equal(stopped.stdout.includes(`devos: stopped; nothing in ${t.folder} changed. The brief comes from your plan: change it in docs/ or devos/answers.json, commit, then run devos adopt again\n`), true, stopped.stdout);
     const later = t.run([t.folder], "yes\nno\n");
     assert.equal(later.status, 0, later.stdout + later.stderr);

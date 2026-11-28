@@ -839,7 +839,10 @@ async function workerAb() {
     // E81: a try again from the kept brief is install: true, and nothing else.
     const odd = await post("/api/adopt/start", { folder, install: "yes" });
     if (odd.status !== 400 || odd.body?.errors?.[0] !== "install is true or false.") throw new Error(`install: ${odd.status} ${JSON.stringify(odd.body)}`);
-    const started = await post("/api/adopt/start", { folder });
+    // E88 (PR-111): the plan is request-only or open; given, the run does not ask it.
+    const plan = await post("/api/adopt/start", { folder, plan: "all" });
+    if (plan.status !== 400 || plan.body?.errors?.[0] !== "The plan is request-only or open.") throw new Error(`plan: ${plan.status} ${JSON.stringify(plan.body)}`);
+    const started = await post("/api/adopt/start", { folder, plan: "request-only" });
     if (started.status !== 202) throw new Error(`start: ${started.status} ${JSON.stringify(started.body)}`);
     const state = await fetch(`${origin}/api/state`, { headers: { "X-DEVOS-Token": server.token } });
     const stateBody = await state.json();

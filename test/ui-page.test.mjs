@@ -349,3 +349,27 @@ test("ui-page.test.mjs (n) E81: a stop with the brief kept offers a try again fr
   assert.equal(js.includes("On your account"), false);
   assert.equal(js.includes("(on your account)"), false);
 });
+
+test("ui-page.test.mjs (o) E88 (PR-111): the adopt screen asks what DEV_OS plans, request-only suggested and alone in production, and the setup's builders suggest fence first and a fallback builder of another tool", () => {
+  const js = readFileSync(path.join(ui, "app.js"), "utf8");
+  for (const text of [
+    "plan: \"request-only\", busy: false",
+    "...(adoptPlans(adopt.survey).length > 0 ? { plan: adoptPlan(adopt) } : {}),",
+    "if (!survey || survey.devos?.kind === \"handover\" || survey.devos?.kind === \"copy\") return [];",
+    "return survey.stage?.value === \"production\" ? [\"request-only\"] : [\"request-only\", \"open\"];",
+    "el(\"h2\", { class: \"section-title\", text: \"What DEV_OS plans\" }),",
+    "title: \"Only what you ask for\", tag: \"Suggested\"",
+    "title: \"The project's open plan\"",
+    "Your project is in production, so DEV_OS plans only what you ask for",
+    "[\"\", \"Choose an effort\"],\n  [\"fence\", \"The reviewer chooses it in each fence (suggested)\"],\n  [\"low\", \"Low, every task\"],",
+    "title: \"A lighter model\", tag: \"Suggested\"",
+    "...(fallbackId(d) ? { fallback_builder: fallbackId(d) } : {}),",
+    "Choose whether a builder of another tool takes a task over when the default builder's tool is out.",
+    "title: `${agentText(item)} takes the task over`, tag: \"Suggested\"",
+    "title: \"The task waits\"",
+    "Tip: a builder on a second tool lets a task go on when",
+    "[\"Fallback builder\", agentText(",
+  ]) {
+    assert.equal(js.includes(text), true, text);
+  }
+});

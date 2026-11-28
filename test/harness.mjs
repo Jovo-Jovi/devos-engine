@@ -112,6 +112,8 @@ process.stdin.on("end", () => {
   writeFileSync(path.join(docs, "GLOSSARY.md"), readFileSync(path.join(fixtureDir, "GLOSSARY.md")));
   writeFileSync(path.join(docs, "fences", "T01.md"), readFileSync(path.join(fixtureDir, "..", "fences", "T01.md")));
   mkdirSync(path.join(docs, "design"), { recursive: true });
+  // E88: two-then-one plans T02 in the first documents round, and T01 alone after.
+  if (mode === "two-then-one" && !args.includes("--continue")) appendFileSync(path.join(docs, "PHASES.md"), "| T02 | P1 | S1 | Second task | 1 | — | [ ] | — |\\n");
   // E53b: the stub follows the visual ambition and plans one item of each media kind (PR-79).
   const stubAnswersFile = path.join(process.cwd(), "devos", "answers.json");
   const stubAnswers = existsSync(stubAnswersFile) ? JSON.parse(readFileSync(stubAnswersFile, "utf8")) : {};
@@ -562,7 +564,7 @@ const PINNED = /-(low|medium|high|xhigh)(?:-fast)?$|-fast(?:-(low|medium|high|xh
 export function agentLines({
   reviewer = "claude claude-opus-5-5", reviewerEffort = "high", gateEffort = "high",
   light = "claude claude-sonnet-5-5", lightEffort = "medium",
-  pool = "cursor grok-4.7", strengths = [], builderEfforts = [], defaultBuilder = "",
+  pool = "cursor grok-4.7", strengths = [], builderEfforts = [], defaultBuilder = "", fallback = "",
   policy = "reviewer-picks", raise = "yes",
   blueprint = "claude claude-opus-5-5", blueprintEffort = "high", withBlueprint = true,
 } = {}) {
@@ -579,6 +581,8 @@ export function agentLines({
     if (EFFORT_TOOLS.has(tool) || (tool === "cursor" && model !== "auto" && !PINNED.test(model))) lines.push(builderEfforts[index] ?? "fence");
   });
   if (pool.split(",").filter((item) => item.trim()).length > 1) lines.push(defaultBuilder || "1");
+  // E88 (PR-111): with builders on two tools, the fallback builder is asked (a pool id, or none).
+  if (new Set(pool.split(",").map((item) => item.trim()).filter(Boolean).map(answerTool)).size > 1) lines.push(fallback || "none");
   lines.push(policy, raise);
   if (withBlueprint) {
     lines.push(blueprint);

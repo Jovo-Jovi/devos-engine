@@ -295,7 +295,8 @@ test("effort.test.mjs (g) the page asks each effort with none chosen, and the me
   const page = readFileSync(path.join(root, "lib", "ui", "app.js"), "utf8");
   for (const text of [
     "[\"\", \"Choose an effort\"]",
-    "[\"fence\", \"The reviewer chooses it in each fence\"]",
+    // E88 (PR-111): fence first, and suggested.
+    "[\"fence\", \"The reviewer chooses it in each fence (suggested)\"]",
     "Low, every task",
     "This model id sets the effort for every task.",
     "Every task of this builder runs at this effort, and the reviewer writes it in each fence.",

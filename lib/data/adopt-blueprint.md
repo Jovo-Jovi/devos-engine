@@ -39,9 +39,13 @@ Read first:
    - `docs/SCOPE.md` opens with `## Baseline (what exists today)`: each feature of the brief's "What is done", with
      the folder it lives in. The scope of new work comes after it.
    - Nothing that exists is planned again.
-4. **`docs/PHASES.md` plans the open work** from the brief's "What is open" and its answers to the questions,
-   ordered by what the developer needs first. `T01` comes first, and every row's Done is `[ ]`. A finished feature
-   is never a task row.
+4. **`docs/PHASES.md` follows the plan the developer chose**, `adopted.plan` in `devos/answers.json`. `T01` comes
+   first, every row's Done is `[ ]`, and a finished feature is never a task row.
+   - `request-only`: `docs/PHASES.md` has the row of `T01` only. Each item of the brief's "What is open" goes in
+     `docs/SCOPE.md` instead, after the baseline, under `## Open, not planned`, one line each, so a change request
+     can name it. After `T01`, each task comes from the developer's change request.
+   - `open`: `docs/PHASES.md` plans the open work from the brief's "What is open" and its answers to the questions,
+     ordered by what the developer needs first.
 5. **T01 makes DEV_OS's checks run on the code as it is.** It is not the scaffold and builds no feature.
    - It sets `devos/project.json` `stack.commands` to the project's own commands: install, typecheck, lint, test and
      build (for a Node project, from `package.json` `scripts`).

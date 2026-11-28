@@ -1,0 +1,21 @@
+{
+  "CHANGELOG.md": "5b26c887bf2a4e6f1399fd1ef116c39ed532b7719bec572d25a4321209c0fb44",
+  "README.md": "55dd72590b3a452d38ba551c8a2682e8816efed8ba26a7c45fc0fed4e58649b2",
+  "lib/adopt.mjs": "45bb19ba968e9d13b12d6e55094a6646cef2276d2718c8765c0a7b95a870ed25",
+  "lib/data/adopt-blueprint.md": "5442647acabc7ab9b91bb20c1187174b2c09ca8826814f2e023a5ec7e58f9591",
+  "lib/init.mjs": "72071272e95bbd92e7a273bd590ae955ec51124a07b1ff0d529bc0d546327ece",
+  "lib/roster.mjs": "77eddb57ebaa322d0eed614a31cbe0376a1b95265263650cada3c15f71847b2a",
+  "lib/ui-server.mjs": "51c1eaa21aa5cc7cb653446b39fd6732319c81ce3e6d6fc65d5a8dc78c3846e8",
+  "lib/ui/app.js": "e935c35e441b2881314584e67cc2960093d0260f852291a409392fc919eafd4d",
+  "payload/files/docs/method/AUTOMATION.md": "3af4a27dd2c9b52c11fa10a08679f8242f1113da35ea527de124ea31a59ec96c",
+  "payload/files/docs/method/PRECEDENTS.md": "7e06ee7a3d7073df5c6c263dde0b90dd38d77b02bf992748d95a675485ff3d9e",
+  "payload/manifest.json": "033abefcd3912a47a38bcb958bbe46865db009c1fb8c4ec929b113d7c9f0d43d",
+  "test/adopt-handover.test.mjs": "8d8a7dc9ab71084abe95a8fff0407efd92597fd282cb079b964d0cd9b00ee091",
+  "test/adopt-install.test.mjs": "986eae4ac86dca1b02a3ef93ed6fdf1578475c8db5fb245f56e05f337b6429d7",
+  "test/adopt.test.mjs": "4485af5447e276c3106954bf98532135fe3cb3e06b853456b1735ff271e0be8d",
+  "test/effort.test.mjs": "fbb1e320b55578d0f284dfa62ff179a43a35e906241b03091ed2acdfbb4dabe6",
+  "test/harness.mjs": "36205c68c873369279cd5024beeed70a13e5429f3269a4213a3df14ad6a670d9",
+  "test/init.test.mjs": "7b1931fce0294774a5e46993a2d71ae04c85f91ad9c0def09f4e0b97d2d65223",
+  "test/ui-page.test.mjs": "7f18b1f97e05f861daa445a301b1a0d01ccaeca6596eb66e5adef3879dd13ad7",
+  "test/ui-server.test.mjs": "a029228c49cb9817bace2e78fb682123b56879a139cefd35ac80a8827036a93c"
+}

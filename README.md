@@ -352,9 +352,19 @@ From the project's own clone on GitHub, in development or in production:
 | Step | Command | What happens |
 |---|---|---|
 | 1. Survey | `devos adopt --check` | Reads tracked files only and reports the stage, stack, services, workflows, deploys, an older DEV_OS copy, the files DEV_OS would overlap, and what stops it. Changes nothing. |
-| 2. Brief | `devos adopt` | Your own AI tool writes a brief of the project, working on a copy in `~/.devos/adopt/`, never in the project. Type `yes` to keep it, or say what to change. |
+| 2. Brief | `devos adopt` | First it asks what DEV_OS plans (below). Then your own AI tool writes a brief of the project, working on a copy in `~/.devos/adopt/`, never in the project. Type `yes` to keep it, or say what to change. |
 | 3. Install | `devos adopt --install` | Adds DEV_OS on a new branch `devos/adopt`, in one commit, in a separate worktree. Your code, CI and files stay; the guards' findings on your code as it is become the baseline. |
 | 4. Publish | `devos adopt --publish` | Pushes the branch and opens its pull request once you type `yes`, and sets the keys, variables and labels. No cycle starts until you merge. |
+
+**What DEV_OS plans.** `devos adopt` asks it before any AI tool runs (`--plan request-only|open` answers it):
+
+| Plan | `docs/PHASES.md` | After `T01` |
+|---|---|---|
+| **Only what you ask for** (`request-only`, preselected) | `T01` only, which makes DEV_OS's checks run on your code as it is. The brief's open work is listed in `docs/SCOPE.md` under *Open, not planned*. | Each task comes from your change request (the "Dev OS change request" form). |
+| **The project's open plan** (`open`) | `T01`, then a task for each open item of the brief. | The cycle builds the phases. |
+
+A project in production (by the survey, then by the brief you confirm) always gets only what you ask for. A project
+DEV_OS handed over, or an older copy, keeps its own plan.
 
 **Files with DEV_OS's names.** When the project has its own `docs/DECISIONS.md`, `docs/GLOSSARY.md`, a Cursor rule
 or another file named like one of DEV_OS's, the survey lists where each would go, and `devos adopt` asks before the
@@ -420,7 +430,7 @@ must be committed.
 | `devos verify [folder]` | Checks everything between this computer and a green cycle run, and quotes a failed run. Changes nothing. |
 | `devos watch [folder] [--interval <s>] [--once]` | Runs `devos verify` every 30 seconds until all is green. |
 | `devos media [folder] [--budget <usd>] [--only <id,…>] [--yes]` | Makes the project's planned media with the key in your shell (`DEVOS_MEDIA_XAI_KEY`). Without `--budget` it only estimates; with one it asks before it pays. It never commits. |
-| `devos adopt [folder] [--install \| --publish] [--move-aside] [--agent <tool>:<model>] [--effort <level>]` | Adds DEV_OS to a project you have ([steps](#add-dev_os-to-a-project-you-have)). |
+| `devos adopt [folder] [--install \| --publish] [--move-aside] [--plan request-only\|open] [--agent <tool>:<model>] [--effort <level>]` | Adds DEV_OS to a project you have ([steps](#add-dev_os-to-a-project-you-have)). |
 | `devos adopt --check [folder] [--json]` | The read-only survey of a project you have. |
 | `devos upgrade [--local] [--pre]` | Updates the project's engine files on a new branch and opens a pull request; `--local` commits without pushing; `--pre` takes a release candidate, for a test project. |
 | `devos remove [folder] [--local]` | Takes DEV_OS out of a project: removes the files it installed and still owns on a branch `devos/remove` and opens a pull request (`--local`: a commit only), keeping your documents, fences, reviews, `docs/method/` and any DEV_OS file you edited. Run again after the merge, it deletes DEV_OS's secrets, `DEVOS_*` variables and `devos:` labels on GitHub after you type yes, and a never-merged `devos/adopt` branch. |

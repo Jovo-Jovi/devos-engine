@@ -60,6 +60,16 @@ the release.
   answer as data. A pull request from a fork gets the fixed rules only. `review-user.sh` and `mcp-devos.mjs` are gone.
 - **The local loop runs any tool (PR-110).** `node scripts/devos/loop.mjs` builds and reviews with the tools your
   project chose, from their registry files, on Windows too; it no longer requires Cursor and Claude Code.
+- **Adopting asks what DEV_OS plans (PR-111).** `devos adopt` asks it first, before any AI tool runs, and the guided
+  page asks it beside the survey. **Only what you ask for** (preselected) plans `T01`, which makes DEV_OS's checks run
+  on your code as it is; the brief's open work is listed in `docs/SCOPE.md`, not planned, and each next task comes
+  from your change request. **The project's open plan** plans `T01`, then the open work, as before. A project in
+  production always gets only what you ask for. `--plan request-only|open` answers it in a script.
+- **Setup suggests good settings, and chooses none (PR-111).** The light reviewer's question says why one helps; a
+  builder's effort lists `fence` first; a Cursor base model is marked as the one whose effort can follow each fence;
+  with builders on two tools, `devos init`, `devos adopt` and the setup page ask whether one takes a task over when
+  the default builder's tool is out (`agents.fallback_builder`, PR-76). The summary lists each suggestion you left
+  unset. `devos init --plan` now accepts `fallback_builder`.
 
 ## 1.13.18 — 2026-11-26
 

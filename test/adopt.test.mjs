@@ -245,7 +245,7 @@ test("adopt.test.mjs (f) devos adopt --check prints the survey, --json gives the
     assert.equal(git(["status", "--porcelain", "--ignored"], folder), "");
     const usage = runDevos(["adopt", "--nope"]);
     assert.equal(usage.status, 2);
-    assert.equal(usage.stdout, "usage: devos adopt [folder] [--install | --publish] [--move-aside] [--agent <tool>:<model>] [--effort <level>] · devos adopt --check [folder] [--json]\n");
+    assert.equal(usage.stdout, "usage: devos adopt [folder] [--install | --publish] [--move-aside] [--plan request-only|open] [--agent <tool>:<model>] [--effort <level>] · devos adopt --check [folder] [--json]\n");
     const loose = runDevos(["adopt", "--check", staged.parent]);
     assert.equal(loose.status, 1);
     assert.equal(loose.stdout, `devos: ${staged.parent} is not a git repository; run devos adopt --check in the project's own clone\n`);
@@ -257,7 +257,8 @@ test("adopt.test.mjs (f) devos adopt --check prints the survey, --json gives the
 // ---------- E34: the brief ----------
 
 // E79 (PR-99): the agent that writes the adoption, its model and its effort are the developer's.
-const AGENT = ["--agent", "claude:claude-opus-5-5", "--effort", "high"];
+// E88 (PR-111): the plan answered by --plan, so no run asks it; (ap) and (aq) ask it.
+const AGENT = ["--plan", "request-only", "--agent", "claude:claude-opus-5-5", "--effort", "high"];
 
 function adopt(staged, folder, input, extra = {}) {
   return spawnSync(process.execPath, [bin, "adopt", folder, ...AGENT], {

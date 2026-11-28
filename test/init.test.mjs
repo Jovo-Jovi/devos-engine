@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import { CONTRACT_VERSION } from "../lib/contract.mjs";
 import { doctorCommand } from "../lib/doctor.mjs";
-import { BLUEPRINT_POINTER, blueprintArgs, startFailureLines } from "../lib/init.mjs";
+import { BLUEPRINT_POINTER, blueprintArgs, MODEL_MARKS, startFailureLines, suggestedLeft, summaryLines } from "../lib/init.mjs";
+import { checkRoster } from "../lib/roster.mjs";
 import { KEY_RE, keyFromName } from "../lib/install.mjs";
 import { agentLines, cleanup, flow, init, processGone, runs, stage, toolRuns } from "./harness.mjs";
 
@@ -292,6 +293,62 @@ test("init.test.mjs (m) the agents are the developer's answers: no question has 
   } finally {
     cleanup(staged.parent);
   }
+});
+
+test("init.test.mjs (m3) E88 (PR-111): the questions suggest good settings and choose none: why a light reviewer helps, fence first, the base model marked, and a fallback builder when the builders use two tools", () => {
+  const staged = stage();
+  try {
+    const result = init(staged, flow({ agents: { pool: "cursor grok-4.7, claude claude-sonnet-5-5", fallback: "claude-sonnet-5-5" } }));
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const light = result.stdout.slice(result.stdout.indexOf("Light reviewer — risk 1–2 reviews\n"));
+    assert.equal(light.includes("[default: none]\n(type a number; nothing is chosen for you)\nSuggested: a lighter model of its own. It reviews the risk 1–2 tasks (copy, a small screen) faster and on less of your plan; risk 3 tasks always go to the reviewer. Without one, the reviewer reviews them too, at an effort of its own.\n"), true, light.slice(0, 1500));
+    const pool = result.stdout.slice(result.stdout.indexOf("Builder pool — numbers separated by commas\n"));
+    assert.match(pool.slice(0, pool.indexOf("[default: ")), new RegExp(`\\) Cursor CLI · grok-4\\.7 — (?:[^\\n]*; )?${MODEL_MARKS.fence.replace(/[()]/g, "\\$&")}\\n`));
+    assert.equal(/\) Cursor CLI · grok-4\.7-high —[^\n]*its effort can follow/.test(pool.slice(0, pool.indexOf("[default: "))), false);
+    const effort = result.stdout.slice(result.stdout.indexOf("Effort of cursor-grok-4-7\n"));
+    assert.equal(effort.startsWith("Effort of cursor-grok-4-7\n  1) fence — the reviewer chooses it in each fence (suggested: each task runs at the effort its risk needs)\n  2) low for every task\n"), true, effort.slice(0, 300));
+    const fallback = result.stdout.slice(result.stdout.indexOf("Fallback builder — when cursor is out on every account for longer than a run waits\n"));
+    assert.equal(fallback.startsWith("Fallback builder — when cursor is out on every account for longer than a run waits\n  1) claude · claude-sonnet-5-5 takes the task over (suggested)\n  2) none — the task waits for the limit to reset\n[default: none]\n"), true, fallback.slice(0, 400));
+    const project = JSON.parse(readFileSync(path.join(staged.project, "devos", "project.json"), "utf8"));
+    assert.equal(project.agents.fallback_builder, "claude-sonnet-5-5");
+    assert.equal(JSON.parse(readFileSync(path.join(staged.project, "devos.config.json"), "utf8")).agents.fallback_builder, "claude-sonnet-5-5");
+    assert.equal(result.stdout.includes("Fallback builder: claude-sonnet-5-5\n"), true, result.stdout);
+    assert.equal(result.stdout.includes("Suggested, not set:"), false, result.stdout);
+    assert.equal(result.stdout.includes("devos: tip: a builder on a second tool"), false);
+  } finally {
+    cleanup(staged.parent);
+  }
+});
+
+test("init.test.mjs (m4) E88 (PR-111): with one tool a tip, and the summary lists each suggested setting left unset; the roster and devos init --plan take a fallback builder of another tool only", () => {
+  const staged = stage();
+  try {
+    const result = init(staged, flow({ agents: { light: "same", pool: "cursor grok-4.7-high" } }));
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.stdout.includes("devos: tip: a builder on a second tool lets a task go on when cursor is out on every account (agents.fallback_builder, PR-76)\n"), true, result.stdout);
+    for (const line of [
+      "Suggested, not set: a light reviewer, for the risk 1–2 reviews on a cheaper model (agents.reviewer_light in devos/project.json)",
+      "Suggested, not set: a base model with effort fence for cursor-grok-4-7-high, whose model id fixes its effort for every task (agents.pool[].model and effort)",
+      "Suggested, not set: a builder on a second tool, as the fallback builder for when cursor is out on every account (agents.pool and agents.fallback_builder)",
+    ]) assert.equal(result.stdout.includes(`${line}\n`), true, line);
+  } finally {
+    cleanup(staged.parent);
+  }
+  const reviewer = { id: "claude-opus-5-5", tool: "claude", model: "claude-opus-5-5", effort: "high", gate_effort: "high", light_effort: "low" };
+  const pool = [
+    { id: "cursor-grok-4-7", tool: "cursor", model: "grok-4.7", default: true, note: "default builder", effort: "high" },
+    { id: "claude-sonnet-5-5", tool: "claude", model: "claude-sonnet-5-5", default: false, note: "strengths: ui", effort: "medium" },
+  ];
+  const agents = { reviewer, reviewer_light: null, pool, policy: "reviewer-picks", raise_on_retry: false };
+  assert.deepEqual(suggestedLeft(agents), [
+    "a light reviewer, for the risk 1–2 reviews on a cheaper model (agents.reviewer_light in devos/project.json)",
+    "effort fence for cursor-grok-4-7, claude-sonnet-5-5, so the reviewer sizes each task (agents.pool[].effort)",
+    "a fallback builder of another tool than cursor, for when cursor is out on every account (agents.fallback_builder)",
+  ]);
+  assert.equal(checkRoster({ ...agents, fallback_builder: "claude-sonnet-5-5" }).fallback_builder, "claude-sonnet-5-5");
+  assert.equal(Object.hasOwn(checkRoster(agents), "fallback_builder"), false);
+  for (const wrong of ["cursor-grok-4-7", "nobody", 7]) assert.equal(checkRoster({ ...agents, fallback_builder: wrong }), null, String(wrong));
+  assert.equal(summaryLines({ ...agents, fallback_builder: "claude-sonnet-5-5" }, { blueprint_agent: { tool: "claude", model: "claude-opus-5-5" }, languages: ["en"], modules: {} }, []).includes("Fallback builder: claude-sonnet-5-5"), true);
 });
 
 test("init.test.mjs (m2) empty answers to an effort never choose one: the question stops before anything is written", () => {
