@@ -64,8 +64,16 @@ function project(fenceLine) {
   return { parent, dir, binDir };
 }
 
+// E87b: a port the system says is free now, not a random one: under the full suite on Windows a random port in a fixed
+// range was once taken or reserved, and the local build never answered (E87 a1, headers "fail" after 66 s).
+function freePort() {
+  const run = spawnSync(process.execPath, ["-e", 'const s=require("net").createServer().listen(0,"127.0.0.1",()=>{process.stdout.write(String(s.address().port));s.close();})'], { encoding: "utf8", windowsHide: true });
+  assert.match(run.stdout, /^\d+$/, run.stderr);
+  return run.stdout;
+}
+
 function readiness(p, env = {}) {
-  const run = spawnSync(process.execPath, ["scripts/devos/readiness.mjs", "--task", "T09", "--port", String(3400 + Math.floor(Math.random() * 500))], {
+  const run = spawnSync(process.execPath, ["scripts/devos/readiness.mjs", "--task", "T09", "--port", freePort()], {
     cwd: p.dir,
     encoding: "utf8",
     windowsHide: true,
@@ -121,7 +129,7 @@ test("readiness.test.mjs (c) the launch task's pages are checked on the build, a
   try {
     writeFileSync(path.join(p.dir, ".devos", "ci-results.json"), JSON.stringify({ results: [], failed_required: [], all_required_passed: true }));
     const bad = readiness(p, { FAKE_HEADERS: JSON.stringify({ "x-powered-by": "Express" }), STUB_AUDIT: JSON.stringify({ advisories: { 1: { module_name: "lodash", severity: "high", title: "Prototype pollution", github_advisory_id: "GHSA-aaaa" } } }) });
-    assert.deepEqual(status(bad.report), { headers: "fail", audit: "fail", accessibility: "fail", speed: "fail" });
+    assert.deepEqual(status(bad.report), { headers: "fail", audit: "fail", accessibility: "fail", speed: "fail" }, JSON.stringify(bad.report.checks));
     assert.equal(bad.report.checks[0].findings.length, 12);
     assert.deepEqual(bad.report.checks[1].findings, ["lodash — high: Prototype pollution (GHSA-aaaa)"]);
     assert.deepEqual(bad.report.checks[2].findings, ["no @playwright/test in the project: add it (docs/method/DESIGN_METHOD.md §4) or waive the check"]);
@@ -133,7 +141,7 @@ test("readiness.test.mjs (c) the launch task's pages are checked on the build, a
     writeFileSync(path.join(p.dir, "docs", "PROTECTION_MODEL.md"), "# Protection model\n");
     writeFileSync(path.join(p.dir, "docs", "DECISIONS.md"), "# Decisions\n\n- OD-20: Readiness waiver: accessibility — checked by hand at G-Launch\n- OD-21: Readiness waiver: speed — measured on the deployment instead\n");
     const good = readiness(p, { FAKE_HEADERS: JSON.stringify(GOOD) });
-    assert.deepEqual(status(good.report), { headers: "pass", audit: "pass", accessibility: "waived", speed: "waived" });
+    assert.deepEqual(status(good.report), { headers: "pass", audit: "pass", accessibility: "waived", speed: "waived" }, JSON.stringify(good.report.checks));
     assert.equal(good.report.level, 2);
     const after = JSON.parse(readFileSync(path.join(p.dir, ".devos", "ci-results.json"), "utf8"));
     assert.deepEqual([after.failed_required, after.all_required_passed, after.results.filter((r) => r.name === "readiness").length], [[], true, 1]);

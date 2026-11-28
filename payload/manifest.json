@@ -200,7 +200,7 @@
     {
       "path": ".github/workflows/devos-doctor.yml",
       "stored": "dot-github/workflows/devos-doctor.yml",
-      "sha256": "b7662201426564b64614469f5b7a873442b2b999f480a7af6c2b7b1907fd0406",
+      "sha256": "8b4b8d02be036ef77c9f9fd5765009b7e134d69e3222c5a504dacdb4f7e4b501",
       "owner": "engine"
     },
     {
@@ -228,6 +228,12 @@
       "owner": "engine"
     },
     {
+      "path": ".github/workflows/devos-second-opinion.yml",
+      "stored": "dot-github/workflows/devos-second-opinion.yml",
+      "sha256": "96f389991b44419357749ec72385c4ca1a503fc64e8c7ef09c395af4cf380a02",
+      "owner": "engine"
+    },
+    {
       "path": ".github/workflows/devos-setup.yml",
       "stored": "dot-github/workflows/devos-setup.yml",
       "sha256": "8154a97d58524f450094ab0055b9b2ffaa2190781e2b9ff904b618a78a4c1a41",
@@ -242,7 +248,7 @@
     {
       "path": ".github/workflows/devos-supervisor.yml",
       "stored": "dot-github/workflows/devos-supervisor.yml",
-      "sha256": "be1bf23a3292b2af9ab5f9d7ff6f2b9a6fd9f35a3d2a63fe7d172050945654b0",
+      "sha256": "947c00dca82822cd81da33ae7db49b47fba7b5a8da2032a852d5f86231cbe12a",
       "owner": "engine"
     },
     {
@@ -326,7 +332,7 @@
     {
       "path": "devos/prompts/doctor.md",
       "stored": "devos/prompts/doctor.md",
-      "sha256": "fc31a99b4f50e66c111736f73e88f86654e3181ca991d3218a60dcfd65ccf568",
+      "sha256": "938b4e73acba31a8ef97984547bac9188535effada74f72c66dd0ce720052e7f",
       "owner": "engine"
     },
     {
@@ -356,7 +362,7 @@
     {
       "path": "devos/prompts/supervisor.md",
       "stored": "devos/prompts/supervisor.md",
-      "sha256": "74a934d47838a87603e6dfde0c2e94d9d6d9f4af7cbaced2cacf3f2fae3aa4a4",
+      "sha256": "50f9fc7340b6a91dff4f8d66d5722416594b71b9457bb4ea468f2d184c8042d5",
       "owner": "engine"
     },
     {
@@ -1718,7 +1724,7 @@
     {
       "path": "docs/method/AUTOMATION.md",
       "stored": "docs/method/AUTOMATION.md",
-      "sha256": "d4c29a070fa71896429ccad430deb6e7b2b21b119837f6086495ea75c351034a",
+      "sha256": "3af4a27dd2c9b52c11fa10a08679f8242f1113da35ea527de124ea31a59ec96c",
       "owner": "engine"
     },
     {
@@ -1742,7 +1748,7 @@
     {
       "path": "docs/method/PRECEDENTS.md",
       "stored": "docs/method/PRECEDENTS.md",
-      "sha256": "0397e5287aae898d4a43c363316af059af48ba08b587bbfa6c515862f45425a2",
+      "sha256": "7e06ee7a3d7073df5c6c263dde0b90dd38d77b02bf992748d95a675485ff3d9e",
       "owner": "engine"
     },
     {
@@ -1814,7 +1820,7 @@
     {
       "path": "scripts/devos/doctor.mjs",
       "stored": "scripts/devos/doctor.mjs",
-      "sha256": "e0d236cbdf215ee879082404fe6bc1d51e75bbdf5fb149c975ec8dfa084f473e",
+      "sha256": "bb918810772256824f382b50d4420fe43cc781f5b7ca6f1e02c5748571d066cd",
       "owner": "engine"
     },
     {
@@ -1886,13 +1892,7 @@
     {
       "path": "scripts/devos/loop.mjs",
       "stored": "scripts/devos/loop.mjs",
-      "sha256": "50695d3db66a16f3ea88ecd0786e6410c097b5b2a5c6ab69b565075ea039c820",
-      "owner": "engine"
-    },
-    {
-      "path": "scripts/devos/mcp-devos.mjs",
-      "stored": "scripts/devos/mcp-devos.mjs",
-      "sha256": "fda582428d6dd5201dc132e5f125a3d89787c791aff5e9946780ae97a47b5a60",
+      "sha256": "40e2c8eb14e1c13f5451fd0cd4e5feb65f44b87287f981194c84a5f6986b8c48",
       "owner": "engine"
     },
     {
@@ -1934,7 +1934,7 @@
     {
       "path": "scripts/devos/plan-agent.sh",
       "stored": "scripts/devos/plan-agent.sh",
-      "sha256": "a87abb6f014c9d934c4ff1979d515f82fc04dcbb703d6484a5ecbff50d6780c1",
+      "sha256": "3879610b07c2826144a0a724259cf12b59f755b7c6a8bbe2ec3616c235fdf0e3",
       "owner": "engine"
     },
     {
@@ -1989,12 +1989,6 @@
       "path": "scripts/devos/review-mode.mjs",
       "stored": "scripts/devos/review-mode.mjs",
       "sha256": "27e2cbddb051ef57da6e3dcea72b03c116523ee0906587f2613033ede8eeb55b",
-      "owner": "engine"
-    },
-    {
-      "path": "scripts/devos/review-user.sh",
-      "stored": "scripts/devos/review-user.sh",
-      "sha256": "81b66bf854b1fc30537b0cfa28baee8ee4e2bed511a05e212d6e26a73c3a0eb7",
       "owner": "engine"
     },
     {
@@ -2060,7 +2054,7 @@
     {
       "path": "scripts/devos/supervisor.mjs",
       "stored": "scripts/devos/supervisor.mjs",
-      "sha256": "0c29839fb32b705c061d0b1ac5c71fcd999892f92f35a98ab2270bd8aa822819",
+      "sha256": "af9163e5d761b281813b7accdee72e15603729185c1ca4e39d10eb2e32ded7c0",
       "owner": "engine"
     },
     {

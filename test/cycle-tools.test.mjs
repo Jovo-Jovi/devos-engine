@@ -397,12 +397,11 @@ test("cycle-tools.test.mjs (m) the cycle workflow keeps the proven commands and 
   assert.deepEqual(render("claude", "builder", { model: "M", effort: "high" }).slice(0, 12), ["claude", "-p", "--model", "M", "--effort", "high", "--output-format", "stream-json", "--verbose", "--permission-mode", "dontAsk", "--allowedTools"]);
   assert.equal(countOf(text, "--max-turns \"$TURNS\" < .devos/reviewer-prompt.md > .devos/reviewer.json"), 0);
   assert.equal(countOf(text, "bash scripts/devos/plan-agent.sh reviewer .devos/reviewer-prompt.md"), 1);
-  // No agent that can run a command gets its prompt as an argument anywhere in the payload. The doctor and the
-  // supervisor read only (Read, Glob, Grep) and their prompts are fixed files, so they keep theirs.
+  // No agent gets its prompt as an argument anywhere in the payload. E87b (PR-110): the doctor's and the supervisor's
+  // second opinions run through plan-agent.sh too, so none is left.
   const scripts = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((entry) => entry.isDirectory() ? scripts(path.join(dir, entry.name)) : /\.(ya?ml|sh)$/.test(entry.name) ? [path.join(dir, entry.name)] : []);
   const carried = scripts(path.join(root, "payload", "files")).filter((file) => /\$\(cat [^)]*(prompt|"\$p")[^)]*\)/.test(readFileSync(file, "utf8")));
-  assert.deepEqual(carried.map((file) => path.basename(file)).sort(), ["devos-doctor.yml", "devos-supervisor.yml"]);
-  for (const file of carried) assert.match(readFileSync(file, "utf8"), /--allowedTools "Read,Glob,Grep" --disallowedTools "Bash,/, file);
+  assert.deepEqual(carried.map((file) => path.basename(file)).sort(), []);
   assert.equal(countOf(text, "why=$(devos_restart \"$code\")"), 0);
   assert.equal(countOf(readFileSync(path.join(root, "payload", "files", "scripts", "devos", "run-agent.sh"), "utf8"), "devos_restart \"$code\""), 1);
   assert.equal(countOf(text, "bash scripts/devos/run-agent.sh builder"), 1);

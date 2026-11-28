@@ -1,0 +1,158 @@
+# The supervisor's and the doctor's second opinion (E87b, PR-110): what no fixed rule explains, read by the project's
+# reviewer agent, whatever its tool. Called by devos-supervisor.yml and devos-doctor.yml only, so that GitHub hands this
+# job only the secrets passed here: the reviewer tool's keys, which the caller chose by name from main's registry. Its
+# token only reads, and it holds no PAT, no write token and no publishing secret (D-E18), so the agent has its shell, as
+# the cycle's review has. It reads main's files and the facts (the doctor: the pull request's head under main's method
+# files), runs plan-agent.sh with the tool's planner command line and kit, and hands back one artifact: the run in the
+# agent output contract (agent-result.mjs), scrubbed of this job's keys. The acting job takes it as data.
+name: devos-second-opinion
+
+on:
+  workflow_call:
+    inputs:
+      stage:
+        description: "supervisor or doctor"
+        type: string
+        required: true
+      tool:
+        description: "The reviewer agent's tool, which main's config names (PR-53)"
+        type: string
+        required: true
+      facts:
+        description: "The artifact of the caller's facts (.devos/<stage>/); the answer comes back as <facts>-opinion"
+        type: string
+        required: true
+      sha:
+        description: "doctor: the pull request's head, a commit of this repository"
+        type: string
+        default: ""
+    secrets:
+      KEY_1:
+        required: false
+      KEY_2:
+        required: false
+      ALT_1:
+        required: false
+      ALT_2:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  opinion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      STAGE: ${{ inputs.stage }}
+      TOOL: ${{ inputs.tool }}
+      SHA: ${{ inputs.sha }}
+      # Main's checkout (trusted), the pull request's head (pr), the caller's facts and the tree the agent reads.
+      TRUSTED: ${{ github.workspace }}/trusted
+      FACTS: ${{ github.workspace }}/facts
+      TREE: ${{ github.workspace }}/tree
+      # PR-63: a role's model from a repository variable (same tool); unset = the configured model.
+      DEVOS_REVIEWER_MODEL: ${{ vars.DEVOS_REVIEWER_MODEL }}
+      DEVOS_REVIEWER_LIGHT_MODEL: ${{ vars.DEVOS_REVIEWER_LIGHT_MODEL }}
+      DEVOS_BUILDER_MODEL: ${{ vars.DEVOS_BUILDER_MODEL }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: main
+          path: trusted
+          persist-credentials: false
+      - name: Check out the pull request's head
+        if: inputs.sha != ''
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ inputs.sha }}
+          path: pr
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: The caller's facts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ inputs.facts }}
+          path: ${{ github.workspace }}/facts
+
+      # The tree the agent reads: main's files for the supervisor, the pull request's head for the doctor, either way
+      # under main's method files (as the review's, PR-108), with the facts in .devos/<stage>/.
+      - name: The tree it reads, under main's method files
+        working-directory: ${{ github.workspace }}/trusted
+        run: |
+          case "$STAGE" in supervisor|doctor) ;; *) echo "::error title=Dev OS::no second opinion for the stage $STAGE"; exit 1;; esac
+          # E86b (PR-107): the tool the caller named, whose keys this job holds; main's config still names it.
+          tool=$(GITHUB_OUTPUT=/dev/null node scripts/devos/agents.mjs reviewer --mode deep | sed -n 's/^reviewer_tool=//p')
+          [ "$tool" = "$TOOL" ] || { echo "::error title=Dev OS::the reviewer agent is ${tool:-none} now, but this job holds the keys of $TOOL; run it again"; exit 1; }
+          src="$TRUSTED"; [ -n "$SHA" ] && src="$GITHUB_WORKSPACE/pr"
+          mkdir -p "$TREE"
+          tar --exclude=./.git -C "$src" -cf - . | tar -xf - -C "$TREE"
+          for p in .github scripts/devos scripts/guards devos devos.config.json CLAUDE.md CLAUDE.local.md .claude .cursor .mcp.json; do
+            rm -rf -- "${TREE:?}/$p"
+            if [ -e "$p" ]; then mkdir -p "$(dirname "$TREE/$p")"; cp -R "$p" "$TREE/$p"; fi
+          done
+          rm -rf "$TREE/.devos"
+          mkdir -p "$TREE/.devos/$STAGE"
+          cp -R "$FACTS/." "$TREE/.devos/$STAGE/"
+          echo "the $STAGE's second opinion: $TOOL, in $([ -n "$SHA" ] && echo "the pull request's head ${SHA:0:12}" || echo "main"), with $(find "$TREE/.devos/$STAGE" -type f | wc -l) file(s) of facts"
+
+      # From main's checkout, so the pin is main's and no file of the tree (an .npmrc) takes part in the install.
+      - name: The reviewer agent's CLI, at its pin (PR-93)
+        working-directory: ${{ github.workspace }}/trusted
+        run: bash scripts/devos/install-agent.sh "$TOOL"
+
+      # The reviewer agent with its shell and only its own keys (accounts.sh makes them the tool's account slots), at the
+      # effort the developer chose (PR-99; none chosen: said, and no AI runs). plan-agent.sh prints a progress line every
+      # minute and stops its watcher as it does for every plan.
+      - name: Second opinion (the project's reviewer agent, its own job, no write token)
+        timeout-minutes: 20
+        working-directory: ${{ github.workspace }}/tree
+        env:
+          DEVOS_ROOT: ${{ github.workspace }}/tree
+          DEVOS_AGENT_MODE: deep
+          DEVOS_KEY_1: ${{ secrets.KEY_1 }}
+          DEVOS_KEY_2: ${{ secrets.KEY_2 }}
+          DEVOS_ALT_1: ${{ secrets.ALT_1 }}
+          DEVOS_ALT_2: ${{ secrets.ALT_2 }}
+          DEVOS_CLAUDE_ACCOUNT: ${{ vars.DEVOS_CLAUDE_ACCOUNT || '1' }}
+          DEVOS_CURSOR_ACCOUNT: ${{ vars.DEVOS_CURSOR_ACCOUNT || '1' }}
+          DEVOS_CODEX_ACCOUNT: ${{ vars.DEVOS_CODEX_ACCOUNT || '1' }}
+          DEVOS_GEMINI_ACCOUNT: ${{ vars.DEVOS_GEMINI_ACCOUNT || '1' }}
+          DEVOS_ACCOUNT_SWITCH: ${{ vars.DEVOS_ACCOUNT_SWITCH || 'auto' }}
+        run: |
+          err=$(mktemp)
+          line=$(GITHUB_OUTPUT=/dev/null node scripts/devos/agents.mjs effort --kind "$STAGE" 2>"$err") || { echo "::warning title=Dev OS::$(cat "$err"); no second opinion."; exit 0; }
+          EFFORT=$(printf '%s\n' "$line" | sed -n 's/^effort=//p')
+          turns=25; [ "$STAGE" = doctor ] && turns=30
+          bash scripts/devos/plan-agent.sh "$STAGE" "devos/prompts/$STAGE.md" "devos/schemas/$STAGE.schema.json" ".devos/$STAGE/opinion.json" "$EFFORT" "$turns" || echo "the second opinion's run ended with exit $?"
+          tail -c 1500 ".devos/$STAGE/opinion.err" 2>/dev/null || true
+
+      # Only the contract, scrubbed of this job's keys; never the agent's raw output (D9).
+      - name: Hand the second opinion back
+        id: hand
+        if: always()
+        env:
+          SCRUB_K1: ${{ secrets.KEY_1 }}
+          SCRUB_K2: ${{ secrets.KEY_2 }}
+          SCRUB_A1: ${{ secrets.ALT_1 }}
+          SCRUB_A2: ${{ secrets.ALT_2 }}
+        run: |
+          out="$RUNNER_TEMP/opinion-out"
+          rm -rf "$out"; mkdir -p "$out"
+          if [ -f "$TREE/.devos/$STAGE/opinion.json" ]; then cp "$TREE/.devos/$STAGE/opinion.json" "$out/opinion.json"; fi
+          [ -f "$out/opinion.json" ] || { echo "no second opinion to hand back"; exit 0; }
+          node "$TRUSTED/scripts/devos/scrub.mjs" --names SCRUB_K1,SCRUB_K2,SCRUB_A1,SCRUB_A2 "$out/opinion.json"
+          node -e 'const r = require(process.argv[1]); console.log(`second opinion: ${r.agent} ${r.model}, exit ${r.exit_code}, limited ${r.limited}, answer ${r.structured_output ? "given" : "none"}`);' "$out/opinion.json" || true
+      - name: Keep it for the acting job
+        if: always() && steps.hand.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ inputs.facts }}-opinion
+          path: ${{ runner.temp }}/opinion-out/
+          retention-days: 3
+          if-no-files-found: ignore

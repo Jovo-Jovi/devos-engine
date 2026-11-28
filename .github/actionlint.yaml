@@ -11,3 +11,10 @@ paths:
   payload/files/dot-github/workflows/devos-intake.yml:
     ignore:
       - 'could not read reusable workflow file for "\./\.github/workflows/devos-intake-planner\.yml"'
+  # E87b (PR-110): the second opinions' workflow, called the same way by the supervisor and the doctor.
+  payload/files/dot-github/workflows/devos-supervisor.yml:
+    ignore:
+      - 'could not read reusable workflow file for "\./\.github/workflows/devos-second-opinion\.yml"'
+  payload/files/dot-github/workflows/devos-doctor.yml:
+    ignore:
+      - 'could not read reusable workflow file for "\./\.github/workflows/devos-second-opinion\.yml"'

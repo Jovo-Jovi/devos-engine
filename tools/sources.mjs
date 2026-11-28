@@ -380,9 +380,7 @@ export const LOCAL = {
     "scripts/devos/media-providers/xai.mjs": "E53c1",
     ".github/workflows/devos-work.yml": "E63",
     "scripts/devos/publish-verify.mjs": "E63",
-    "scripts/devos/review-user.sh": "E63",
     "scripts/devos/scrub.mjs": "E63",
-    "scripts/devos/mcp-devos.mjs": "E63",
     "scripts/devos/unit.mjs": "E67",
     "scripts/devos/intake-request.mjs": "E64",
     "scripts/devos/pins.mjs": "E66",
@@ -400,6 +398,7 @@ export const LOCAL = {
     "devos/agents/gemini.json": "E86",
     "devos/schemas/agent.schema.json": "E86",
     ".github/workflows/devos-intake-planner.yml": "E86b",
+    ".github/workflows/devos-second-opinion.yml": "E87b",
   },
   removed: {
     ".cursor/rules/10-security-data.mdc": "E03",

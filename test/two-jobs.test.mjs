@@ -152,12 +152,12 @@ test("two-jobs.test.mjs S5 only publish may post statuses; devos/verdict and dev
 test("two-jobs.test.mjs S6 one AI review call per attempt, in the review job, and none in publish or the check-only run", () => {
   // E85 (PR-101): the review is the project's reviewer agent's run, in devos-review.yml; no cycle job runs an AI CLI.
   const review = code(read(path.join(WF, "devos-review.yml")));
-  const ai = /\b(?:claude|agent|gemini) -p\b|\bcodex exec\b|plan-agent\.sh|run-agent\.sh|agent-watchdog\.sh|review-user\.sh/;
+  const ai = /\b(?:claude|agent|gemini) -p\b|\bcodex exec\b|plan-agent\.sh|run-agent\.sh|agent-watchdog\.sh/;
   for (const name of ["resolve", "publish", "report", "wait-and-resume", "notify-supervisor"]) {
     for (const script of runBlocks(job(cycle, name))) assert.equal(ai.test(script), false, `${name}: ${script.slice(0, 120)}`);
   }
   assert.equal((review.match(/bash scripts\/devos\/plan-agent\.sh reviewer /g) ?? []).length, 1);
-  assert.equal(/run-agent\.sh reviewer|role-env\.mjs swap cursor-reviewer|review-user\.sh/.test(`${cycle}\n${work}\n${review}`), false);
+  assert.equal(/run-agent\.sh reviewer|role-env\.mjs swap cursor-reviewer/.test(`${cycle}\n${work}\n${review}`), false);
   const reviewer = steps(job(review, "review")).find((s) => s.startsWith("name: Reviewer"));
   assert.match(reviewer, /if: steps\.prep\.outputs\.reviewed == 'true'/);
   assert.match(reviewer, /working-directory: \$\{\{ github\.workspace \}\}\/review/);
@@ -203,9 +203,8 @@ test("two-jobs.test.mjs S6b the review job reads only, holds only the reviewer t
 });
 
 test("two-jobs.test.mjs S6c no AI call runs in a job that holds a write token, the PAT or a publishing secret, in any workflow DEV_OS installs", () => {
-  // E85 (PR-101). Deferred and named: the supervisor's and the doctor's optional Claude Code second opinion, which runs
-  // as devos-review with no shell (review-user.sh, PR-90).
-  const DEFERRED = new Set(["devos-supervisor.yml:supervise", "devos-doctor.yml:doctor"]);
+  // E85 (PR-101). E87b (PR-110): with no exception: the supervisor's and the doctor's second opinions run in a job of
+  // their own too (devos-second-opinion.yml).
   const ai = /\b(?:claude|agent|gemini) -p\b|\bcodex exec\b|plan-agent\.sh|run-agent\.sh|agent-watchdog\.sh/;
   const checked = [];
   for (const file of readdirSync(WF).filter((f) => f.endsWith(".yml"))) {
@@ -218,13 +217,13 @@ test("two-jobs.test.mjs S6c no AI call runs in a job that holds a write token, t
       const perms = own ?? top;
       const privileged = /: write/.test(perms) || /DEVOS_PAT|OWNER_TOKEN|VERCEL_TOKEN|SUPABASE_ACCESS_TOKEN|FIREBASE_TOKEN/.test(j);
       const runsAi = runBlocks(j).some((script) => ai.test(script));
-      if (privileged && runsAi) assert.ok(DEFERRED.has(`${file}:${name}`), `${file}: job ${name} holds a write token or a publishing secret and runs an AI call`);
+      assert.equal(privileged && runsAi, false, `${file}: job ${name} holds a write token or a publishing secret and runs an AI call`);
       if (runsAi) checked.push(`${file}:${name}`);
     }
   }
-  // The AI jobs: the builder, the review, the two planners, and the two deferred second opinions.
+  // The AI jobs: the builder, the review, the two planners and the second opinions (E87b: one job for both).
   // E86b (PR-107): the planners run in devos-intake-planner.yml.
-  assert.deepEqual(checked.sort(), ["devos-doctor.yml:doctor", "devos-intake-planner.yml:intake", "devos-intake-planner.yml:revise", "devos-review.yml:review", "devos-supervisor.yml:supervise", "devos-work.yml:work"]);
+  assert.deepEqual(checked.sort(), ["devos-intake-planner.yml:intake", "devos-intake-planner.yml:revise", "devos-review.yml:review", "devos-second-opinion.yml:opinion", "devos-work.yml:work"]);
 });
 
 test("two-jobs.test.mjs S6d the review job hands publish its review file and fences, and the two jobs agree on the verified tree, never on a commit (E85b)", { skip: windows && "the steps are bash" }, () => {
@@ -751,22 +750,17 @@ test("two-jobs.test.mjs the builder's outcome is held to main's limits, and its 
   assert.equal(cleanUsage('{"v":1,"stage":"nope"}'), null);
 });
 
-test("two-jobs.test.mjs scrub.mjs removes secret values and their base64; mcp-devos answers fence_check only", async () => {
+test("two-jobs.test.mjs scrub.mjs removes secret values and their base64", async () => {
   const { scrubText } = await import("../payload/files/scripts/devos/scrub.mjs");
   const secret = "sk-ant-oat01-ABCDEFGHIJKLMNOP";
   const r = scrubText(`a ${secret} b ${Buffer.from(secret).toString("base64")} c short`, [["KEY", secret], ["S", "short"]]);
   assert.equal(r.text, "a [redacted KEY] b [redacted KEY] c short");
   assert.equal(r.count, 2);
-  const { answer } = await import("../payload/files/scripts/devos/mcp-devos.mjs");
-  assert.equal(answer({ jsonrpc: "2.0", id: 1, method: "tools/list" }).result.tools.map((t) => t.name).join(), "fence_check");
-  assert.equal(answer({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "fence_check", arguments: { path: "../../etc/passwd" } } }).result.isError, true);
-  assert.equal(answer({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "shell", arguments: {} } }).error.code, -32602);
-  assert.equal(answer({ jsonrpc: "2.0", method: "notifications/initialized" }), null);
 });
 
 test("two-jobs.test.mjs the manual, the precedent and the changelog name the two jobs", () => {
   const manual = read(path.join(PAYLOAD, "docs", "method", "AUTOMATION.md"));
-  for (const part of ["`devos-work.yml`", "`devos-review.yml`", "`publish-verify.mjs`", "`review-user.sh`", "`scrub.mjs`", "`mcp-devos.mjs`", "`install-agent.sh`", "`agent-result.mjs`", "`resolve`, `work`, `review`, `publish`, `report`, `wait-and-resume`", "branch code never runs in a job that holds a write token"]) assert.ok(manual.includes(part), part);
+  for (const part of ["`devos-work.yml`", "`devos-review.yml`", "`publish-verify.mjs`", "`devos-second-opinion.yml`", "`scrub.mjs`", "`install-agent.sh`", "`agent-result.mjs`", "`resolve`, `work`, `review`, `publish`, `report`, `wait-and-resume`", "branch code never runs in a job that holds a write token"]) assert.ok(manual.includes(part), part);
   assert.ok(read(path.join(PAYLOAD, "docs", "method", "PRECEDENTS.md")).includes("| PR-101 | **No AI call runs in a job that holds a write token: the review and the planning run in jobs of their own, on the reviewer's tool, with a shell.**"));
   assert.ok(read(path.join(root, "dev", "DECISIONS.md")).includes("| D-E18 | **Any AI tool reviews and plans, in its own job at the builder's trust level (2026-11-25):**"));
   const precedents = read(path.join(PAYLOAD, "docs", "method", "PRECEDENTS.md"));

@@ -118,7 +118,7 @@ test("progress.test.mjs (d) the work job and the review job leave the progress t
   assert.equal(review.includes('export DEVOS_PROGRESS_FILE="docs/reviews/$TASK-a$ATTEMPT.md"'), true);
 });
 
-test("progress.test.mjs (e) the supervisor's second opinion prints its line every minute, run as written; the doctor's the same", { skip: windows && "bash" }, () => {
+test("progress.test.mjs (e) the second opinion prints its line every minute, run as written: the supervisor's and the doctor's (E87b: plan-agent.sh)", { skip: windows && "bash" }, () => {
   const dir = mkdtempSync(path.join(tmpdir(), "devos-second-opinion-"));
   try {
     const installed = spawnSync(process.execPath, [bin, "install", dir, "--key", "DEMO"], { encoding: "utf8", windowsHide: true });
@@ -128,18 +128,18 @@ test("progress.test.mjs (e) the supervisor's second opinion prints its line ever
     cfg.agents = { reviewer: { id: "rev", tool: "claude", model: "claude-opus-5-5", effort: "high", gate_effort: "high", light_effort: "high" },
       pool: [{ id: "b", tool: "cursor", model: "grok-4.7", default: true, note: "default builder", effort: "fence" }], policy: "always-default", raise_on_retry: false };
     writeFileSync(configPath, `${JSON.stringify(cfg, null, 2)}\n`);
+    // The facts, where the second-opinion job puts the caller's artifact.
     mkdirSync(path.join(dir, ".devos", "supervisor"), { recursive: true });
-    // review-user.sh's user and sandbox need root; here it runs the command in the workspace it names.
-    writeFileSync(path.join(dir, "scripts", "devos", "review-user.sh"), '#!/usr/bin/env bash\ncase "$1" in run) cd "$2" && shift 3 && exec "$@" ;; *) exit 0 ;; esac\n');
+    writeFileSync(path.join(dir, ".devos", "supervisor", "facts.json"), "{}\n");
+    writeFileSync(path.join(dir, ".devos", "supervisor", "incidents.json"), "[]\n");
     const fakes = path.join(dir, "fakes");
     // E85f a2: long enough for two lines when each line also waits for node to start on a slow runner.
     fake(fakes, "claude", 'sleep 4.5; echo \'{"type":"result","is_error":false,"structured_output":{"incidents":[]}}\'');
-    const RW = path.join(dir, "rw");
-    mkdirSync(RW);
+    const step = stepRun("devos-second-opinion.yml", "Second opinion (the project's reviewer agent, its own job, no write token)");
     const started = Date.now();
-    const run = spawnSync("bash", ["-e", "-c", stepRun("devos-supervisor.yml", "Diagnose — Claude Code (read-only, its own user)")], {
+    const run = spawnSync("bash", ["-e", "-c", step], {
       cwd: dir, encoding: "utf8",
-      env: { ...process.env, ...FAST, PATH: `${fakes}${path.delimiter}${process.env.PATH}`, OAUTH: "o", APIKEY: "", RW, DEVOS_SCRIPTS: path.join(dir, "scripts", "devos"), GITHUB_STEP_SUMMARY: path.join(dir, "summary.md") },
+      env: { ...process.env, ...FAST, PATH: `${fakes}${path.delimiter}${process.env.PATH}`, STAGE: "supervisor", DEVOS_ROOT: dir, DEVOS_AGENT_MODE: "deep", DEVOS_KEY_1: "o", GITHUB_STEP_SUMMARY: path.join(dir, "summary.md") },
     });
     assert.equal(run.status, 0, run.stdout + run.stderr);
     assert.ok(Date.now() - started < 15000, "the step ends with its second opinion");
@@ -153,10 +153,13 @@ test("progress.test.mjs (e) the supervisor's second opinion prints its line ever
       return Number(m[1]);
     });
     assert.ok(minutes[0] >= 1 && minutes.every((n, i) => i === 0 || n > minutes[i - 1]), run.stdout);
-    assert.equal(JSON.parse(readFileSync(path.join(dir, ".devos", "supervisor", "claude.json"), "utf8")).type, "result");
-    const doctor = stepRun("devos-doctor.yml", "Second opinion — Claude Code (read-only, its own user, no shell)");
-    assert.equal(doctor.includes('DEVOS_PROGRESS_STAGE=doctor DEVOS_PROGRESS_TOOL=claude DEVOS_PROGRESS_MODEL="$MODEL" DEVOS_PROGRESS_EFFORT="$EFFORT" \\\n  bash scripts/devos/progress.sh watch running & watcher=$!'), true);
-    assert.equal(doctor.includes('kill "$watcher" 2>/dev/null || true; wait "$watcher" 2>/dev/null || true'), true);
+    // The answer is the agent output contract; its usage line is on the run's summary page (PR-52).
+    const contract = JSON.parse(readFileSync(path.join(dir, ".devos", "supervisor", "opinion.json"), "utf8"));
+    assert.deepEqual([contract.type, contract.role, contract.agent, contract.model, contract.structured_output], ["result", "supervisor", "claude", "claude-opus-5-5", { incidents: [] }]);
+    assert.match(readFileSync(path.join(dir, "summary.md"), "utf8"), /supervisor/);
+    // The doctor's runs the same step, with its own stage and turns.
+    assert.ok(step.includes('turns=25; [ "$STAGE" = doctor ] && turns=30'));
+    assert.ok(step.includes('bash scripts/devos/plan-agent.sh "$STAGE" "devos/prompts/$STAGE.md" "devos/schemas/$STAGE.schema.json" ".devos/$STAGE/opinion.json" "$EFFORT" "$turns"'));
     assert.equal(existsSync(path.join(dir, ".devos", "progress-comment")), false);
   } finally {
     cleanup(dir);

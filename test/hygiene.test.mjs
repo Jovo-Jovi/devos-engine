@@ -69,7 +69,7 @@ test("hygiene.test.mjs (b) in an installed project, pins.mjs reads the devos.con
 
 test("hygiene.test.mjs (c) the workflows install every tool at its pin, and every action by commit (PR-94)", () => {
   const files = readdirSync(workflows).filter((file) => file.endsWith(".yml")).map((file) => path.join(workflows, file));
-  const scripts = ["review-user.sh", "vercel-deploy.sh", "install-agent.sh"].map((file) => path.join(payload, "scripts", "devos", file));
+  const scripts = ["vercel-deploy.sh", "install-agent.sh"].map((file) => path.join(payload, "scripts", "devos", file));
   const all = Object.fromEntries([...files, ...scripts].map((file) => [path.basename(file), read(file)]));
   const thirdParty = [];
   for (const [file, text] of Object.entries(all)) {
@@ -97,14 +97,16 @@ test("hygiene.test.mjs (c) the workflows install every tool at its pin, and ever
   // Where each pin is read.
   const pins = (file, tool) => count(all[file], `$(node scripts/devos/pins.mjs ${tool})`);
   assert.deepEqual(["pnpm", "firebase"].map((tool) => [pins("devos-work.yml", tool), pins("ci.yml", tool), pins("devos-deploy.yml", tool)]), [[1, 1, 1], [1, 1, 1]]);
-  // PR-94: the supervisor's Claude Code is the review user's, installed by review-user.sh at its pin. E85 (PR-101): the
-  // builder's, the reviewer's and the planner's CLIs by install-agent.sh, at theirs.
+  // E85 (PR-101): the builder's, the reviewer's and the planner's CLIs by install-agent.sh, at their pins; E87b (PR-110):
+  // the second opinions' too, in devos-second-opinion.yml.
   assert.deepEqual([pins("devos-intake.yml", "claude"), pins("devos-supervisor.yml", "claude"), pins("devos-deploy.yml", "vercel"), pins("vercel-deploy.sh", "vercel")], [0, 0, 1, 1]);
   assert.equal(count(all["devos-work.yml"], 'bash scripts/devos/install-agent.sh "$DEVOS_BUILDER_TOOL"'), 1);
   assert.equal(count(all["devos-review.yml"], 'bash scripts/devos/install-agent.sh "$TOOL"'), 1);
   // E86b (PR-107): the planners' CLI is installed in their own workflow, devos-intake-planner.yml.
   assert.equal(count(all["devos-intake-planner.yml"], 'bash scripts/devos/install-agent.sh "$tool"'), 2);
   assert.equal(count(all["devos-intake.yml"], "install-agent.sh"), 0);
+  assert.equal(count(all["devos-second-opinion.yml"], 'bash scripts/devos/install-agent.sh "$TOOL"'), 1);
+  for (const file of ["devos-supervisor.yml", "devos-doctor.yml"]) assert.equal(count(all[file], "install-agent.sh"), 0, file);
   // E86 (PR-106): once per kind of install the registry names (an npm package, a checked package).
   assert.equal(count(all["install-agent.sh"], 'spec=$(node "$here/pins.mjs" "$tool")'), 2);
   // The work job reads every pin from main's checkout, before the task branch is checked out: firebase-tools, installed
@@ -116,7 +118,6 @@ test("hygiene.test.mjs (c) the workflows install every tool at its pin, and ever
   assert.equal(count(workText, 'echo "firebase=$spec" >> "$GITHUB_OUTPUT"'), 1);
   assert.equal(count(workText, "PINNED_FIREBASE: ${{ steps.pins.outputs.firebase }}"), 1);
   assert.equal(count(workText, 'npm install -g "$PINNED_FIREBASE"'), 1);
-  assert.equal(count(all["review-user.sh"], 'spec=$(node "$(dirname "$0")/pins.mjs" claude)'), 1);
   // Cursor's agent package: its version's download, checked against the pinned SHA-256 before it is unpacked. E86
   // (PR-106): the download is the registry's (devos/agents/cursor.json), installed as any checked package is.
   const installer = all["install-agent.sh"];
@@ -137,10 +138,18 @@ test("hygiene.test.mjs (d) no artifact keeps an agent's raw output (D9); the jou
     assert.ok(at >= 0, name);
     return text.slice(at, text.indexOf("if-no-files-found", at));
   };
+  // E87b (PR-110): the second opinion runs in its own job; what crosses back is its contract, scrubbed, which the doctor
+  // posts and never keeps in its record; the supervisor's record is the scan's, uploaded before any opinion exists.
   const doctor = upload(read(path.join(workflows, "devos-doctor.yml")), "name: devos-doctor-pr");
-  assert.equal(doctor.includes("path: |\n            .devos/doctor/\n            !.devos/doctor/claude.json\n            !.devos/doctor/claude.err\n"), true, doctor);
+  assert.equal(doctor.includes("path: |\n            .devos/doctor/\n            !.devos/doctor/opinion/\n"), true, doctor);
   const supervisor = upload(read(path.join(workflows, "devos-supervisor.yml")), "name: devos-supervisor-");
-  assert.equal(supervisor.includes("path: |\n            .devos/supervisor/\n            !.devos/supervisor/claude.json\n            !.devos/supervisor/claude.err\n"), true, supervisor);
+  assert.equal(supervisor.includes("path: .devos/supervisor/\n"), true, supervisor);
+  const opinion = read(path.join(workflows, "devos-second-opinion.yml"));
+  const hand = opinion.slice(opinion.indexOf("      - name: Hand the second opinion back"), opinion.indexOf("      - name: Keep it for the acting job"));
+  assert.match(hand, /cp "\$TREE\/\.devos\/\$STAGE\/opinion\.json" "\$out\/opinion\.json"/);
+  assert.match(hand, /scrub\.mjs" --names SCRUB_K1,SCRUB_K2,SCRUB_A1,SCRUB_A2 "\$out\/opinion\.json"/);
+  assert.equal(/opinion\.raw|opinion\.err|opinion-answer|stream\.jsonl|limits\//.test(hand), false, hand);
+  assert.equal(upload(opinion, "name: ${{ inputs.facts }}-opinion").includes("path: ${{ runner.temp }}/opinion-out/\n"), true);
   const cycle = upload(read(path.join(workflows, "devos-cycle.yml")), "name: devos-${{ needs.resolve.outputs.task }}-a${{ needs.resolve.outputs.attempt }}\n");
   for (const out of ["reviewer.json*", "reviewer.err", "**/*.stream.jsonl", "limits/**"]) assert.equal(cycle.includes(`!\${{ github.workspace }}/publish/decide/.devos/${out}\n`), true, out);
   assert.equal(cycle.includes("journal"), false);

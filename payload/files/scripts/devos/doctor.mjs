@@ -3,14 +3,15 @@
 // words, fixes what is safe to fix on its own, and sets the commit status `devos/gate`.
 //
 //   collect  → reads the PR, its checks, the ci evidence and logs, the Vercel preview, and applies
-//              the known-issue rules. Writes .devos/doctor/findings.json. Emits ask_claude=true when
-//              a failure matches no rule (the workflow then asks Claude for a second opinion).
+//              the known-issue rules. Writes .devos/doctor/findings.json. Emits ask_opinion=true when
+//              a failure matches no rule and the PR is this repository's own (the workflow then asks the project's
+//              reviewer agent for a second opinion, in its own job; E87b, PR-110). A fork's PR gets the rules only.
 //   publish  → posts or updates one sticky PR comment, sets `devos/gate`, toggles the
 //              `devos:needs-you` label, and re-runs a ci run that failed for an environment reason
 //              (once per commit: only when that run is on its first attempt).
 //
 // Usage: node scripts/devos/doctor.mjs collect --pr 13
-//        node scripts/devos/doctor.mjs publish [--claude .devos/doctor/claude.json] [--dry-run]
+//        node scripts/devos/doctor.mjs publish [--opinion .devos/doctor/opinion/opinion.json] [--dry-run]
 // Env:   GH_TOKEN, GITHUB_REPOSITORY (owner/repo); optional VERCEL_TOKEN, VERCEL_ORG_ID,
 //        VERCEL_PROJECT_ID, VERCEL_AUTOMATION_BYPASS_SECRET, GITHUB_SERVER_URL, GITHUB_RUN_ID.
 import { mkdirSync, writeFileSync, readFileSync, existsSync, readdirSync, rmSync } from "node:fs";
@@ -23,6 +24,12 @@ const direct = process.argv[1] && import.meta.url === pathToFileURL(path.resolve
 const mode = process.argv[2];
 const arg = (n) => { const i = process.argv.indexOf(`--${n}`); return i >= 0 ? (process.argv[i + 1] ?? "") : ""; };
 const REPO = process.env.GITHUB_REPOSITORY || (direct ? fail("GITHUB_REPOSITORY is not set") : "");
+
+/** E87b (PR-110): a pull request whose head is not in this repository (a fork's, or one whose fork is gone). */
+export function fromFork(pr, repo) {
+  const head = pr?.head?.repo?.full_name;
+  return !head || String(head).toLowerCase() !== String(repo ?? "").toLowerCase();
+}
 
 export function previewBehindLogin(bypass) {
   if (bypass) return { level: "warn", state: "behind the Vercel login" };
@@ -87,7 +94,7 @@ async function collect() {
   const task = /^task\/(T\d+)$/.exec(branch)?.[1] ?? "";
   const labels = pr.labels.map((l) => l.name);
   const f = { pr: prNum, sha, short: sha.slice(0, 7), branch, task, state: pr.state, merged: pr.merged, labels,
-    mergeable: pr.mergeable, mergeable_state: pr.mergeable_state, items: [], ask_claude: false, rerun: null, evidence: [] };
+    mergeable: pr.mergeable, mergeable_state: pr.mergeable_state, items: [], ask_opinion: false, fork: fromFork(pr, REPO), rerun: null, evidence: [] };
   const add = (o) => f.items.push(o);
 
   if (pr.state !== "open") {
@@ -253,8 +260,8 @@ async function diagnoseCi(f, ci, add) {
     add({ key: "ci", label: "ci checks", level: canRerun ? "wait" : "warn", state: `${names} failed: environment (${rule.id})`, link: ci.html_url, todo });
     return;
   }
-  // No rule matched: the task's code or something new. Ask Claude for a second opinion.
-  f.ask_claude = true;
+  // No rule matched: the task's code or something new. Ask the reviewer agent for a second opinion.
+  f.ask_opinion = true;
   const note = `Fix the failing ci check ${failed[0]?.name ?? ""}: ${firstError.split("\n")[0]?.slice(0, 160) ?? "see the ci log"}`;
   add({ key: "ci", label: "ci checks", level: "block", state: `${names} failed`, link: ci.html_url,
     todo: [{ who: "you", text: `If it is the task's code, comment:\n\n\`\`\`\n/devos revise ${note}\n\`\`\`\nThe reviewer reissues the fence and the builder fixes it. If it looks like a flake, press **Re-run failed jobs** on the [run](${ci.html_url}).` }] });
@@ -342,7 +349,7 @@ async function diagnoseVercel(f, add) {
 
 function save(f) {
   writeFileSync(`${OUT}/findings.json`, JSON.stringify(f, null, 2));
-  emit({ ask_claude: f.ask_claude ? "true" : "false", sha: f.sha, task: f.task, branch: f.branch, open: f.state === "open" ? "true" : "false" });
+  emit({ ask_opinion: f.ask_opinion && !f.fork ? "true" : "false", sha: f.sha, task: f.task, branch: f.branch, open: f.state === "open" ? "true" : "false" });
   console.log(f.items.map((i) => `${i.level.padEnd(5)} ${i.label}: ${i.state}`).join("\n"));
 }
 
@@ -353,9 +360,13 @@ const ICON = { ok: "✅", info: "ℹ️", warn: "⚠️", wait: "⏳", block: "�
 async function publish() {
   const f = JSON.parse(readFileSync(`${OUT}/findings.json`, "utf8"));
   const dry = process.argv.includes("--dry-run");
-  let claude = null;
-  const cp = arg("claude");
-  if (cp && existsSync(cp)) { try { claude = JSON.parse(readFileSync(cp, "utf8")).structured_output ?? null; } catch { /* no second opinion */ } }
+  // E87b (PR-110): the second opinion's run in the agent output contract; its answer is structured_output.
+  let opinionRun = null;
+  const cp = arg("opinion");
+  if (cp && existsSync(cp)) { try { opinionRun = JSON.parse(readFileSync(cp, "utf8")); } catch { /* no second opinion */ } }
+  const op = opinionRun?.structured_output && typeof opinionRun.structured_output === "object" ? opinionRun.structured_output : null;
+  // Its tool and model, as a code span of plain characters: nothing in them renders a link or a mention.
+  const by = String(`${opinionRun?.agent ?? ""} ${opinionRun?.model ?? ""}`).replace(/[^A-Za-z0-9 ._/+-]/g, "").trim().slice(0, 80);
 
   const blocks = f.items.filter((i) => i.level === "block");
   const waits = f.items.filter((i) => i.level === "wait");
@@ -375,12 +386,13 @@ async function publish() {
     for (const t of todos) lines.push(`- **${t.who === "auto" ? "Automatic" : "You"}** (${t.label}): ${t.text.replace(/\n/g, "\n  ")}`);
     lines.push("");
   }
-  if (claude) {
-    lines.push("#### Second opinion (Claude, read-only)", "", `**${claude.category}**: ${claude.cause}`, "");
-    if (claude.evidence) lines.push(`Evidence: ${claude.evidence}`, "");
-    if (claude.revise_note && claude.category === "code") lines.push("Comment this to have it fixed:", "```", `/devos revise ${claude.revise_note}`, "```", "");
-    if (claude.human_action) lines.push(`Otherwise: ${claude.human_action}`, "");
-  } else if (f.ask_claude) lines.push("_No second opinion for this run: it runs only when the project's reviewer agent is Claude Code, with its key (PR-53)._", "");
+  if (op) {
+    lines.push(`#### Second opinion (the reviewer agent${by ? `, \`${by}\`` : ""})`, "", `**${op.category}**: ${op.cause}`, "");
+    if (op.evidence) lines.push(`Evidence: ${op.evidence}`, "");
+    if (op.revise_note && op.category === "code") lines.push("Comment this to have it fixed:", "```", `/devos revise ${op.revise_note}`, "```", "");
+    if (op.human_action) lines.push(`Otherwise: ${op.human_action}`, "");
+  } else if (f.ask_opinion && f.fork) lines.push("_No second opinion: this pull request comes from a fork, so only the fixed rules check it (PR-110)._", "");
+  else if (f.ask_opinion) lines.push("_No second opinion for this run: the reviewer agent gave none (no key, a usage limit or no effort chosen; the doctor run's log says which)._", "");
   const ev = f.evidence.filter(Boolean);
   if (ev.length) lines.push("<details><summary>Evidence</summary>", "", "```", ...ev.map((e) => e.slice(0, 1500)), "```", "</details>", "");
   const run = process.env.GITHUB_RUN_ID ? ` · [doctor run](${SERVER}/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID})` : "";
@@ -419,5 +431,5 @@ async function publish() {
 if (direct) {
   if (mode === "collect") await collect();
   else if (mode === "publish") await publish();
-  else fail("usage: doctor.mjs collect --pr <n> | publish [--claude file] [--dry-run]", 2);
+  else fail("usage: doctor.mjs collect --pr <n> | publish [--opinion file] [--dry-run]", 2);
 }

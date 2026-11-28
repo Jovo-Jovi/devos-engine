@@ -8,6 +8,8 @@
 # A usage limit moves the run to the same tool's other account (PR-29), then to the reviewer's next model (its
 # fallback_models, PR-64); a model the account cannot use moves on at once. With no slot left it stops and the caller
 # parks it.
+# E87b (PR-110): also the supervisor's and the doctor's second opinions (stages supervisor and doctor), in their own job.
+# Each run's usage line also goes on the run's summary page.
 #   bash scripts/devos/plan-agent.sh <stage> <prompt> <schema> <out.json> <effort> <max-turns> [prompt after a switch]
 # <out.json> is the agent output contract (agent-result.mjs): "structured_output" ({…} or null), "agent" and "tool",
 # "provider", "model", "result", "usage", "limited" and "not_before", whatever the tool. <out>-run.env records the
@@ -132,7 +134,7 @@ for slot in $(devos_slots "$tool" $models); do
     fi
     code=$?; cmd="${ARGS[0]}"
     watch_stop
-    node scripts/devos/usage.mjs record --stage "$stage" --command "$cmd" --model "$run_model" --out "$raw" --code "$code" || true
+    node scripts/devos/usage.mjs record --stage "$stage" --command "$cmd" --model "$run_model" --out "$raw" --code "$code" --summary || true
     if [ "$code" != "0" ] && pause=$(devos_server_wait "$tries") && devos_server_error "$raw" "$err" "$code"; then
       tries=$(( tries + 1 ))
       devos_note "$stage: the $tool CLI stopped on a temporary server error; trying again in $pause s ($tries of 3)."

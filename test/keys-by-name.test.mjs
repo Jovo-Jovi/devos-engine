@@ -52,6 +52,9 @@ const CALLS = [
   ["devos-cycle.yml", "review", [["", "needs.resolve.outputs.review_key", "needs.resolve.outputs.review_alt"], ["L", "needs.resolve.outputs.light_key", "needs.resolve.outputs.light_alt"]]],
   ["devos-intake.yml", "intake", [["", "needs.intake-resolve.outputs.key", "needs.intake-resolve.outputs.alt"]]],
   ["devos-intake.yml", "revise", [["", "needs.revise-resolve.outputs.key", "needs.revise-resolve.outputs.alt"]]],
+  // E87b (PR-110): the second opinions, by the names the scan's job and the doctor's job gave the reviewer's tool.
+  ["devos-supervisor.yml", "opinion", [["", "needs.supervise.outputs.key", "needs.supervise.outputs.alt"]]],
+  ["devos-doctor.yml", "opinion", [["", "needs.doctor.outputs.key", "needs.doctor.outputs.alt"]]],
 ];
 
 test("keys-by-name.test.mjs (a) every AI job's caller names the registry's secrets literally, by the names resolve gave its tool", () => {
@@ -73,7 +76,7 @@ test("keys-by-name.test.mjs (a) every AI job's caller names the registry's secre
       }
     }
   }
-  for (const file of ["devos-cycle.yml", "devos-intake.yml", "devos-intake-planner.yml", "devos-work.yml", "devos-review.yml"]) {
+  for (const file of ["devos-cycle.yml", "devos-intake.yml", "devos-intake-planner.yml", "devos-work.yml", "devos-review.yml", "devos-supervisor.yml", "devos-doctor.yml", "devos-second-opinion.yml"]) {
     const code = read(file).split("\n").filter((l) => !/^\s*#/.test(l)).join("\n");
     assert.equal(/secrets\[|toJSON\(secrets\)|secrets: inherit/.test(code), false, file);
   }
@@ -85,6 +88,7 @@ test("keys-by-name.test.mjs (b) inside, the AI jobs hold the keys only generic a
     ["devos-work.yml", ["Resolve the builder model (fence effort/fast, checked against `agent models`)", "Builder (the project's builder agent)"]],
     ["devos-review.yml", ["Reviewer (the project's reviewer agent, its own job, no write token)"]],
     ["devos-intake-planner.yml", ["Reviewer — plan the request", "Reviewer — reissue the fence with the revision"]],
+    ["devos-second-opinion.yml", ["Second opinion (the project's reviewer agent, its own job, no write token)"]],
   ]) {
     const text = read(file);
     assert.equal(SLOT.test(text), false, `${file}: no tool's account slot`);
@@ -101,9 +105,12 @@ test("keys-by-name.test.mjs (b) inside, the AI jobs hold the keys only generic a
   // The reviewer's keys are the light reviewer's when it reviews, and never the other reviewer's in their place.
   assert.match(read("devos-review.yml"), /DEVOS_KEY_1: \$\{\{ \(steps\.prep\.outputs\.light == 'true' && secrets\.LKEY_1\) \|\| \(steps\.prep\.outputs\.light != 'true' && secrets\.KEY_1\) \|\| '' \}\}/);
   // The planners' workflow takes four keys and names no other secret.
-  const plan = read("devos-intake-planner.yml");
-  assert.deepEqual([...new Set(plan.match(/secrets\.[A-Z0-9_]+/g))].sort(), ["secrets.ALT_1", "secrets.ALT_2", "secrets.KEY_1", "secrets.KEY_2"]);
-  assert.match(plan, /^ {4}secrets:\n {6}KEY_1:\n {8}required: false\n {6}KEY_2:\n {8}required: false\n {6}ALT_1:\n {8}required: false\n {6}ALT_2:\n {8}required: false\n/m);
+  // So does the second opinions' (E87b, PR-110).
+  for (const file of ["devos-intake-planner.yml", "devos-second-opinion.yml"]) {
+    const plan = read(file);
+    assert.deepEqual([...new Set(plan.match(/secrets\.[A-Z0-9_]+/g))].sort(), ["secrets.ALT_1", "secrets.ALT_2", "secrets.KEY_1", "secrets.KEY_2"], file);
+    assert.match(plan, /^ {4}secrets:\n {6}KEY_1:\n {8}required: false\n {6}KEY_2:\n {8}required: false\n {6}ALT_1:\n {8}required: false\n {6}ALT_2:\n {8}required: false\n/m, file);
+  }
 });
 
 test("keys-by-name.test.mjs (c) with the keys generic, every tool's builder, reviewer and planner calls exactly what the base called", { timeout: 600_000, skip: windows && "the stand-in CLIs and the work job's step are bash" }, () => {

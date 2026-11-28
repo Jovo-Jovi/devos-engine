@@ -265,13 +265,14 @@ test("usage.test.mjs (g) every agent call in the workflows is recorded", () => {
   assert.equal(count(intake, "claude -p"), 0);
   for (const stage of ["intake", "revise"]) assert.equal(count(intake, `bash scripts/devos/plan-agent.sh ${stage} `), 1, stage);
   assert.equal(count(read("scripts/devos/plan-agent.sh"), 'usage.mjs record --stage "$stage"'), 1);
-  for (const [file, stages] of [["devos-doctor.yml", ["doctor"]], ["devos-supervisor.yml", ["supervisor"]]]) {
+  // E87b (PR-110): the doctor's and the supervisor's second opinions run through plan-agent.sh, in their own job; each
+  // run's usage line also goes on the run's summary page, as theirs did (PR-52: nothing of theirs is committed).
+  for (const file of ["devos-doctor.yml", "devos-supervisor.yml"]) {
     const text = read(`dot-github/workflows/${file}`);
-    assert.equal(count(text, "claude -p"), stages.length, file);
-    for (const stage of stages) assert.equal(count(text, `usage.mjs record --stage ${stage} `), 1, `${file} ${stage}`);
+    assert.equal(count(text, "claude -p") + count(text, "usage.mjs record"), 0, file);
   }
-  assert.equal(count(read("dot-github/workflows/devos-doctor.yml"), "--summary"), 1);
-  assert.equal(count(read("dot-github/workflows/devos-supervisor.yml"), "--summary"), 1);
+  assert.equal(count(read("dot-github/workflows/devos-second-opinion.yml"), 'bash scripts/devos/plan-agent.sh "$STAGE" '), 1);
+  assert.equal(count(read("scripts/devos/plan-agent.sh"), '--code "$code" --summary || true'), 1);
   assert.equal(read("dot-gitattributes").includes("docs/usage/*.jsonl merge=union"), true);
   const deny = JSON.parse(read("devos/engine.defaults.json")).surfaces;
   for (const role of ["builder", "builder_method"]) {

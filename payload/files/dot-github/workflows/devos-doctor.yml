@@ -8,12 +8,11 @@
 #
 # It keeps one comment per PR up to date, sets the commit status `devos/gate` (green = ready for
 # your merge), labels the PR `devos:needs-you` when only a human can act, re-runs a ci run that
-# failed for an environment reason once per commit, and asks Claude Code (read-only, only when it is the project's
-# reviewer agent, PR-53) for a second opinion
-# when a failure matches no known rule. It never merges, pushes or edits code.
-# PR-90: each token is given only to the steps that use it (audit L2), and the second opinion runs like the cycle's
-# review: as its own user (scripts/devos/review-user.sh), with no shell and no token, its text scrubbed before it is
-# posted.
+# failed for an environment reason once per commit, and asks the project's reviewer agent, whatever its tool (PR-53),
+# for a second opinion when a failure matches no known rule. It never merges, pushes or edits code.
+# PR-90: each token is given only to the steps that use it (audit L2). E87b (PR-110): the second opinion runs in its own
+# job (devos-second-opinion.yml), as the cycle's review does: a token that only reads, only the reviewer tool's keys, its
+# answer scrubbed before the report job posts it. A pull request from a fork gets the fixed rules only.
 name: devos-doctor
 run-name: "doctor · ${{ inputs.pr && format('PR #{0}', inputs.pr) || github.event.issue.number && format('PR #{0}', github.event.issue.number) || github.event.workflow_run.head_branch }}"
 
@@ -69,7 +68,14 @@ jobs:
           contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association))
       )
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
+    outputs:
+      pr: ${{ steps.pr.outputs.pr }}
+      ask_opinion: ${{ steps.c.outputs.ask_opinion }}
+      sha: ${{ steps.c.outputs.sha }}
+      tool: ${{ steps.who.outputs.tool }}
+      key: ${{ steps.who.outputs.opinion_key }}
+      alt: ${{ steps.who.outputs.opinion_alt }}
     env:
       REPO: ${{ github.repository }}
       # PR-63: a role's model from a repository variable (same tool); unset = the configured model.
@@ -113,72 +119,82 @@ jobs:
           PR: ${{ steps.pr.outputs.pr }}
         run: node scripts/devos/doctor.mjs collect --pr "$PR"
 
-      # Only when a failure matches no rule, and only when Claude Code is the project's reviewer agent (PR-53): it reads
-      # the logs and the code, read-only, on the model the developer chose.
-      - name: Check out the PR head for the second opinion
-        if: steps.c.outputs.ask_claude == 'true'
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          ref: ${{ steps.c.outputs.sha }}
-          path: pr
-          persist-credentials: false
-      - name: Second opinion — Claude Code (read-only, its own user, no shell)
-        if: steps.c.outputs.ask_claude == 'true'
-        continue-on-error: true
-        timeout-minutes: 20
-        env:
-          OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN || secrets.CLAUDE_CODE_OAUTH_TOKEN_2 }}
-          APIKEY: ${{ secrets.ANTHROPIC_API_KEY || secrets.ANTHROPIC_API_KEY_2 }}
-          DEVOS_SCRIPTS: ${{ github.workspace }}/scripts/devos
-          DEVOS_REVIEW_PASS: CLAUDE_CODE_OAUTH_TOKEN ANTHROPIC_API_KEY
+      # Only when a failure matches no rule (PR-53), and only on this repository's own pull requests: the project's
+      # reviewer agent, whatever its tool. E86b (PR-107): main's code names its tool and the names of its secrets.
+      - name: The reviewer agent's tool, and the names of its secrets
+        id: who
+        if: steps.c.outputs.ask_opinion == 'true'
         run: |
-          # PR-53: the second opinion runs only when the project's reviewer agent is Claude Code, on the model the developer chose.
-          # PR-99: on the model and at the effort the developer chose; a missing choice is said, and no AI runs.
           err=$(mktemp)
-          line=$(GITHUB_OUTPUT=/dev/null node scripts/devos/agents.mjs effort --kind doctor 2>"$err") || { echo "::warning title=Dev OS::$(cat "$err"); no second opinion."; exit 0; }
-          tool=$(printf '%s\n' "$line" | sed -n 's/^tool=//p')
-          EFFORT=$(printf '%s\n' "$line" | sed -n 's/^effort=//p')
-          if [ "$tool" != "claude" ]; then echo "The project's reviewer agent is $tool; no Claude Code second opinion (PR-53)."; exit 0; fi
-          MODEL=$(printf '%s\n' "$line" | sed -n 's/^model=//p')
-          [ -n "$OAUTH" ] && export CLAUDE_CODE_OAUTH_TOKEN="$OAUTH"
-          [ -n "$APIKEY" ] && export ANTHROPIC_API_KEY="$APIKEY"
-          [ -n "$OAUTH$APIKEY" ] || { echo "No Claude credential; skipping the second opinion."; exit 0; }
-          bash scripts/devos/review-user.sh setup
-          cp -R pr/. /opt/devos-review-work/
-          rm -rf /opt/devos-review-work/.git
-          mkdir -p /opt/devos-review-work/.devos && cp -r .devos/doctor /opt/devos-review-work/.devos/doctor
-          bash scripts/devos/review-user.sh workspace
-          # E85e (PR-104): a progress line every minute while the second opinion runs.
-          DEVOS_PROGRESS_STAGE=doctor DEVOS_PROGRESS_TOOL=claude DEVOS_PROGRESS_MODEL="$MODEL" DEVOS_PROGRESS_EFFORT="$EFFORT" \
-            bash scripts/devos/progress.sh watch running & watcher=$!
-          bash scripts/devos/review-user.sh run /opt/devos-review-work -- claude -p "$(cat devos/prompts/doctor.md)" --model "$MODEL" --effort "$EFFORT" --output-format json \
-            --json-schema "$(cat devos/schemas/doctor.schema.json)" --permission-mode dontAsk --max-turns 30 \
-            --setting-sources user --settings /opt/devos-tools/settings.json --strict-mcp-config \
-            --allowedTools "Read,Glob,Grep" --disallowedTools "Bash,Write,Edit,WebFetch,WebSearch" \
-            > .devos/doctor/claude.json 2> .devos/doctor/claude.err || tail -c 1500 .devos/doctor/claude.err
-          kill "$watcher" 2>/dev/null || true; wait "$watcher" 2>/dev/null || true
-          # PR-52: nothing here is committed, so this run's usage goes on its summary page only.
-          node scripts/devos/usage.mjs record --stage doctor --command claude --model "$MODEL" --out .devos/doctor/claude.json --summary || true
+          line=$(GITHUB_OUTPUT=/dev/null node scripts/devos/agents.mjs reviewer --mode deep 2>"$err") || { echo "::warning title=Dev OS::$(cat "$err"); no second opinion."; exit 0; }
+          tool=$(printf '%s\n' "$line" | sed -n 's/^reviewer_tool=//p')
+          echo "tool=$tool" >> "$GITHUB_OUTPUT"
+          node scripts/devos/tools.mjs secrets --tool "$tool" --as opinion | tee -a "$GITHUB_OUTPUT"
 
-      - name: Scrub the second opinion
-        if: steps.c.outputs.ask_claude == 'true'
+      # D9: the findings and their evidence, for the second opinion and the report job. No agent ran here.
+      - if: always() && steps.c.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: devos-doctor-facts-pr${{ steps.pr.outputs.pr }}
+          path: .devos/doctor/
+          include-hidden-files: true
+          if-no-files-found: ignore
+
+  # E87b (PR-110): the second opinion, in its own job: a token that only reads, only the reviewer tool's keys.
+  opinion:
+    needs: doctor
+    if: needs.doctor.outputs.ask_opinion == 'true' && needs.doctor.outputs.tool != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/devos-second-opinion.yml
+    with:
+      stage: doctor
+      tool: ${{ needs.doctor.outputs.tool }}
+      facts: devos-doctor-facts-pr${{ needs.doctor.outputs.pr }}
+      sha: ${{ needs.doctor.outputs.sha }}
+    secrets:
+      # E86b (PR-107): by the names main's registry gives the reviewer's tool, each named literally (never secrets[…]).
+      KEY_1: ${{ (needs.doctor.outputs.key == 'CLAUDE_CODE_OAUTH_TOKEN' && secrets.CLAUDE_CODE_OAUTH_TOKEN) || (needs.doctor.outputs.key == 'CURSOR_API_KEY' && secrets.CURSOR_API_KEY) || (needs.doctor.outputs.key == 'DEVOS_AGENT_KEY' && secrets.DEVOS_AGENT_KEY) || (needs.doctor.outputs.key == 'GEMINI_API_KEY' && secrets.GEMINI_API_KEY) || (needs.doctor.outputs.key == 'OPENAI_API_KEY' && secrets.OPENAI_API_KEY) || '' }}
+      KEY_2: ${{ (needs.doctor.outputs.key == 'CLAUDE_CODE_OAUTH_TOKEN' && secrets.CLAUDE_CODE_OAUTH_TOKEN_2) || (needs.doctor.outputs.key == 'CURSOR_API_KEY' && secrets.CURSOR_API_KEY_2) || (needs.doctor.outputs.key == 'DEVOS_AGENT_KEY' && secrets.DEVOS_AGENT_KEY_2) || (needs.doctor.outputs.key == 'GEMINI_API_KEY' && secrets.GEMINI_API_KEY_2) || (needs.doctor.outputs.key == 'OPENAI_API_KEY' && secrets.OPENAI_API_KEY_2) || '' }}
+      ALT_1: ${{ (needs.doctor.outputs.alt == 'ANTHROPIC_API_KEY' && secrets.ANTHROPIC_API_KEY) || '' }}
+      ALT_2: ${{ (needs.doctor.outputs.alt == 'ANTHROPIC_API_KEY' && secrets.ANTHROPIC_API_KEY_2) || '' }}
+
+  # Posts the report with the second opinion as data (the contract's answer), sets devos/gate, re-runs an environment
+  # failure. No agent runs here.
+  report:
+    needs: [doctor, opinion]
+    if: always() && needs.doctor.result == 'success' && needs.doctor.outputs.pr != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      REPO: ${{ github.repository }}
+      PR: ${{ needs.doctor.outputs.pr }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: The findings
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: devos-doctor-facts-pr${{ needs.doctor.outputs.pr }}
+          path: .devos/doctor
+      - name: The second opinion, when one was asked for
+        if: needs.opinion.result == 'success'
         continue-on-error: true
-        env:
-          SCRUB_TOKEN: ${{ github.token }}
-          SCRUB_C1: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          SCRUB_C2: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_2 }}
-          SCRUB_A1: ${{ secrets.ANTHROPIC_API_KEY }}
-          SCRUB_A2: ${{ secrets.ANTHROPIC_API_KEY_2 }}
-          SCRUB_VERCEL: ${{ secrets.VERCEL_TOKEN }}
-          SCRUB_BYPASS: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-        run: node scripts/devos/scrub.mjs --names SCRUB_TOKEN,SCRUB_C1,SCRUB_C2,SCRUB_A1,SCRUB_A2,SCRUB_VERCEL,SCRUB_BYPASS .devos/doctor/claude.json .devos/doctor/claude.err
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: devos-doctor-facts-pr${{ needs.doctor.outputs.pr }}-opinion
+          path: .devos/doctor/opinion
 
       - name: Post the report, set devos/gate, re-run an environment failure
         id: p
-        if: steps.pr.outputs.pr != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node scripts/devos/doctor.mjs publish --claude .devos/doctor/claude.json
+        run: node scripts/devos/doctor.mjs publish --opinion .devos/doctor/opinion/opinion.json
 
       # A re-run started with this workflow's token may not trigger the doctor again on its own,
       # so wait for it here and report its result.
@@ -191,22 +207,20 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
-          PR: ${{ steps.pr.outputs.pr }}
           RERAN: ${{ steps.p.outputs.reran }}
         run: |
           gh run watch "$RERAN" --repo "$REPO" --interval 30 > /dev/null || true
           node scripts/devos/doctor.mjs collect --pr "$PR"
           node scripts/devos/doctor.mjs publish
 
-      # D9: the findings and their evidence; never the second opinion's own output (claude.json, claude.err), which is
-      # posted already, scrubbed, in the PR comment.
-      - if: always() && steps.pr.outputs.pr != ''
+      # D9: the findings and their evidence; never the second opinion's own output (its contract), which is posted
+      # already, scrubbed, in the PR comment.
+      - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: devos-doctor-pr${{ steps.pr.outputs.pr }}
+          name: devos-doctor-pr${{ needs.doctor.outputs.pr }}
           path: |
             .devos/doctor/
-            !.devos/doctor/claude.json
-            !.devos/doctor/claude.err
+            !.devos/doctor/opinion/
           include-hidden-files: true
           if-no-files-found: ignore

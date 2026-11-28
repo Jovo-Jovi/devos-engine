@@ -54,6 +54,12 @@ the release.
   the file before a run. The manual's §10 *A new agent tool* has the fields and an example.
 - Each tool now says what it can do (`can`), and a role given to a tool that cannot fill it is refused with what it
   lacks.
+- **The second opinions on any tool (PR-110).** When no rule explains a failure, the supervisor and the gate doctor
+  now ask the project's reviewer agent, whatever its tool, no longer only Claude Code. It runs in a job of its own
+  (`devos-second-opinion.yml`) that holds only that tool's keys and a token that reads, and the job that acts reads its
+  answer as data. A pull request from a fork gets the fixed rules only. `review-user.sh` and `mcp-devos.mjs` are gone.
+- **The local loop runs any tool (PR-110).** `node scripts/devos/loop.mjs` builds and reviews with the tools your
+  project chose, from their registry files, on Windows too; it no longer requires Cursor and Claude Code.
 
 ## 1.13.18 — 2026-11-26
 
