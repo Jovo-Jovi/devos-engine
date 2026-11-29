@@ -269,7 +269,7 @@ function detect(facts) {
     if (facts.event.workflow === "ci" && !outside && LOCKFILE_RE.test(f.tail)) {
       add({ ...base, key: `main:ci:${run}`, action: "report",
         cause: `the checks on main stop at install: the package manager they use finds no lockfile in the repository (${f.tail.match(LOCKFILE_RE)[0]}). This is set-up, not code`,
-        owner_steps: "- If an open task adds the lockfile, its merge makes main green: nothing to do.\n- Otherwise commit the lockfile of the package manager the checks use (for pnpm, run pnpm install and commit pnpm-lock.yaml), on a branch with a pull request." });
+        owner_steps: "- If an open task adds the lockfile, its merge makes main green: nothing to do.\n- Otherwise commit the lockfile of the package manager the checks use (`stack.package_manager` in devos/project.json; npm: package-lock.json, pnpm: pnpm-lock.yaml, yarn: yarn.lock, bun: bun.lock), on a branch with a pull request." });
     } else if (facts.event.workflow === "ci") {
       add({ ...base, key: `main:ci:${run}`, cause: outside ? `the checks on main failed on an outside service (${FONTS_RE.test(f.tail) ? "the Google Fonts download" : "the network"}), not on the code` : "", action: outside ? "rerun-failed" : "ask-opinion" });
     } else {

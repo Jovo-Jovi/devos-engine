@@ -399,6 +399,7 @@ export const LOCAL = {
     "devos/schemas/agent.schema.json": "E86",
     ".github/workflows/devos-intake-planner.yml": "E86b",
     ".github/workflows/devos-second-opinion.yml": "E87b",
+    "scripts/devos/package-manager.mjs": "E89",
   },
   removed: {
     ".cursor/rules/10-security-data.mdc": "E03",

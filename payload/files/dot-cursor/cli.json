@@ -2,6 +2,9 @@
   "permissions": {
     "allow": [
       "Shell(pnpm)",
+      "Shell(npm)",
+      "Shell(yarn)",
+      "Shell(bun)",
       "Shell(node)",
       "Shell(npx)",
       "Shell(ls)",

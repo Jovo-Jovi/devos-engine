@@ -5,7 +5,9 @@
 // It reads the devos.config.json at the root its own scripts/ folder is in: a trusted job's copy ($T) reads main's.
 // E86 (PR-106): an agent tool's npm package is in its devos/agents/<id>.json (tools.mjs); Cursor's package is checked
 // by its SHA-256 (install.kind checked-package).
-// Usage: node scripts/devos/pins.mjs <an npm tool: claude, codex, gemini, firebase, vercel, pnpm>   → <package>@<version>
+// PR-112: the package managers a project may use install from their pins too (package-manager.mjs setup): pnpm, yarn
+// (Yarn 1), bun, and corepack for Yarn 2 and later; npm is Node's own.
+// Usage: node scripts/devos/pins.mjs <an npm tool: claude, codex, gemini, firebase, vercel, pnpm, yarn, bun, corepack> → <package>@<version>
 //        node scripts/devos/pins.mjs cursor                                     → <version> <SHA-256 of linux/x64>
 //        node scripts/devos/pins.mjs <tool> --config <file>                     → the same, from that file
 import { readFileSync, realpathSync } from "node:fs";
@@ -19,6 +21,9 @@ export const PACKAGES = {
   firebase: "firebase-tools",
   vercel: "vercel",
   pnpm: "pnpm",
+  yarn: "yarn",
+  bun: "bun",
+  corepack: "corepack",
 };
 const CHECKED = toolIds().filter((id) => agentTool(id).install.kind === "checked-package");
 const EXACT = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$/;

@@ -696,3 +696,29 @@ test("upgrade.test.mjs (E79) with no answers nothing changes, and the upgrade sa
     cleanup(bare.parent);
   }
 });
+
+test("upgrade.test.mjs E89 (PR-112): an older Node project gets its own package manager once, from main's lockfile, named in the pull request", () => {
+  const staged = stage({ origin: true });
+  try {
+    writeFileSync(path.join(staged.project, "package.json"), `${JSON.stringify({ name: "demo", private: true }, null, 2)}\n`);
+    writeFileSync(path.join(staged.project, "yarn.lock"), "# yarn lockfile v1\n");
+    commitAll(staged.project, "the app, on yarn");
+    const result = spawnSync(process.execPath, [path.join(staged.next, "bin", "devos.mjs"), "upgrade"], {
+      cwd: staged.project,
+      encoding: "utf8",
+      windowsHide: true,
+      timeout: 180000,
+      env: staged.env,
+    });
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    assert.equal(result.stdout.includes("devos: the checks install and run with yarn, from yarn.lock (stack.package_manager in devos/project.json, PR-112)\n"), true, result.stdout);
+    const branch = `devos/upgrade-${NEXT}`;
+    assert.equal(names(staged.project, `main..${branch}`).includes("devos/project.json"), true);
+    assert.equal(JSON.parse(git(["show", `${branch}:devos/project.json`], staged.project).stdout).stack.package_manager, "yarn");
+    assert.equal(JSON.parse(git(["show", `${branch}:devos.config.json`], staged.project).stdout).stack.package_manager, "yarn");
+    const body = readFileSync(path.join(staged.project, ".git", "devos-upgrade-body.md"), "utf8");
+    assert.equal(body.includes("set in devos/project.json:\n- stack.package_manager: yarn (yarn.lock); the checks and workflows install and run with it (PR-112)\n"), true, body);
+  } finally {
+    cleanup(staged.parent);
+  }
+});

@@ -29,6 +29,10 @@ test("hygiene.test.mjs (a) pins.mjs gives each tool's exact version from devos.c
     firebase: "firebase-tools@15.34.1",
     vercel: "vercel@65.2.0",
     pnpm: "pnpm@10.34.9",
+    // E89 (PR-112): the package managers a project may use.
+    yarn: "yarn@1.22.22",
+    bun: "bun@1.4.4",
+    corepack: "corepack@0.36.0",
   });
   assert.equal(pin(defaults, "cursor"), "2026.11.05-86047df 170b77786cbf4c93064d64fff12b71a178b968730561c64afc2e8e752535442e");
   // The pinned Claude Code keeps an adoption's reads to its folder (E65).
@@ -38,7 +42,7 @@ test("hygiene.test.mjs (a) pins.mjs gives each tool's exact version from devos.c
   for (const bad of ["latest", "^2.1.0", "2.1", "2.1.310 || 3", "2.1.310; curl x", "", undefined]) {
     assert.throws(() => pin({ tool_versions: { claude: bad } }, "claude"), /^Error: pins: tool_versions\.claude must be an exact version such as 1\.2\.3/, String(bad));
   }
-  assert.throws(() => pin(defaults, "npm"), /^Error: pins: no tool npm; one of claude, codex, gemini, firebase, vercel, pnpm, cursor$/);
+  assert.throws(() => pin(defaults, "npm"), /^Error: pins: no tool npm; one of claude, codex, gemini, firebase, vercel, pnpm, yarn, bun, corepack, cursor$/);
   assert.throws(() => pin({ tool_versions: { cursor: { version: "2026.11.05-86047df" } } }, "cursor"), /^Error: pins: tool_versions\.cursor needs a version/);
   assert.throws(() => pin({ tool_versions: { cursor: { version: "latest", sha256_linux_x64: "0".repeat(64) } } }, "cursor"), /^Error: pins: tool_versions\.cursor/);
 });
@@ -96,7 +100,9 @@ test("hygiene.test.mjs (c) the workflows install every tool at its pin, and ever
   assert.equal(thirdParty.length, 7);
   // Where each pin is read.
   const pins = (file, tool) => count(all[file], `$(node scripts/devos/pins.mjs ${tool})`);
-  assert.deepEqual(["pnpm", "firebase"].map((tool) => [pins("devos-work.yml", tool), pins("ci.yml", tool), pins("devos-deploy.yml", tool)]), [[1, 1, 1], [1, 1, 1]]);
+  assert.deepEqual(["pnpm", "firebase"].map((tool) => [pins("devos-work.yml", tool), pins("ci.yml", tool), pins("devos-deploy.yml", tool)]), [[0, 0, 0], [1, 1, 1]]);
+  // E89 (PR-112): the project's package manager, at its pin, by package-manager.mjs setup in each of the three.
+  assert.deepEqual(["devos-work.yml", "ci.yml", "devos-deploy.yml"].map((file) => count(all[file], "node scripts/devos/package-manager.mjs setup")), [1, 1, 1]);
   // E85 (PR-101): the builder's, the reviewer's and the planner's CLIs by install-agent.sh, at their pins; E87b (PR-110):
   // the second opinions' too, in devos-second-opinion.yml.
   assert.deepEqual([pins("devos-intake.yml", "claude"), pins("devos-supervisor.yml", "claude"), pins("devos-deploy.yml", "vercel"), pins("vercel-deploy.sh", "vercel")], [0, 0, 1, 1]);

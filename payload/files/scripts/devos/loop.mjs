@@ -18,6 +18,7 @@ import { resolve as resolveBuilder, readFenceChoice } from "./builder-model.mjs"
 import { renderPrompt } from "./render-prompt.mjs";
 import { render, tool as toolFile } from "./tools.mjs";
 import { agentResult } from "./agent-result.mjs";
+import { packageManager } from "./package-manager.mjs";
 
 const argv = process.argv.slice(2);
 const opt = (n, d) => { const i = argv.indexOf(`--${n}`); return i >= 0 ? argv[i + 1] : d; };
@@ -153,7 +154,11 @@ function cycleOnce(task, attempt, cfg) {
   }
 
   // Checks, then the reviewer: the row's kind of review (PR-53, PR-99), on the tool, model and effort chosen for it.
-  if (existsSync(P("package.json"))) sh("pnpm", ["install", "--frozen-lockfile"], { allowFail: true });
+  // PR-112: the project's own package manager's frozen install.
+  if (existsSync(P("package.json"))) {
+    const [cmd, ...args] = packageManager().install;
+    sh(cmd, args, { allowFail: true });
+  }
   node("scripts/devos/run-checks.mjs");
   const review = runChoice(rowKind(row), cfg);
   const rt = toolFile(review.tool);

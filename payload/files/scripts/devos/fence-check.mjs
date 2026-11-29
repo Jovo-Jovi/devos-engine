@@ -22,6 +22,8 @@ export const LOCKFILES = {
   "pnpm-lock.yaml": "package.json",
   "package-lock.json": "package.json",
   "yarn.lock": "package.json",
+  "bun.lock": "package.json",
+  "bun.lockb": "package.json",
   "uv.lock": "pyproject.toml",
   "poetry.lock": "pyproject.toml",
   "go.sum": "go.mod",

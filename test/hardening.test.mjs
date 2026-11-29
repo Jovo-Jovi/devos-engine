@@ -353,7 +353,9 @@ test("hardening.test.mjs (i) the deploy's CLIs come from lockfiles at the pinned
   const holding = steps.filter((s) => s.includes("secrets.VERCEL_TOKEN }}"));
   assert.deepEqual(holding.map((s) => s.split("\n")[0]), ["name: Settings the deploy needs (PR-27)", "name: Deploy"]);
   assert.equal(/\bnpx\b/.test(deploy), false);
-  assert.deepEqual(deploy.match(/npm install -g [^\n]*/g), ['npm install -g "$spec"']);
+  // E89 (PR-112): the only global install is the project's package manager, at its pin (package-manager.mjs setup).
+  assert.equal(deploy.match(/npm install -g [^\n]*/g), null);
+  assert.equal(deploy.includes("        run: node scripts/devos/package-manager.mjs setup\n"), true);
   // The lockfiles: the versions tool_versions pins, every package from the npm registry with its integrity hash.
   const versions = JSON.parse(read(path.join(payload, "devos", "engine.defaults.json"))).tool_versions;
   for (const [dir, pkg] of [["vercel", "vercel"], ["firebase", "firebase-tools"]]) {

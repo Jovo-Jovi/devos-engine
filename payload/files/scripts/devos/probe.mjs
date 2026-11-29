@@ -14,6 +14,7 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { P } from "./lib.mjs";
 import { readEnvFile } from "./supabase.mjs";
+import { packageManager } from "./package-manager.mjs";
 
 export function smokeTarget({ probe, target, productionUrl, fallback, deploymentUrl }) {
   if (probe === "production" && target === "production") return productionUrl || fallback || "";
@@ -78,8 +79,11 @@ async function waitUp(ms = 60000) {
 
 let server;
 if (!noServer) {
-  if (!existsSync(P(".next"))) { console.error("probe: no .next build found — run `pnpm build` first"); process.exit(2); }
-  server = spawn("pnpm", ["exec", "next", "start", "-p", String(port)], {
+  // PR-112: with the project's own package manager.
+  const pm = packageManager();
+  if (!existsSync(P(".next"))) { console.error(`probe: no .next build found — run \`${pm.run("build").join(" ")}\` first`); process.exit(2); }
+  const [cmd, ...args] = pm.exec("next", ["start", "-p", String(port)]);
+  server = spawn(cmd, args, {
     cwd: P(), env: { ...process.env, ...readEnvFile() }, stdio: "ignore", shell: process.platform === "win32", detached: process.platform !== "win32",
   });
 }

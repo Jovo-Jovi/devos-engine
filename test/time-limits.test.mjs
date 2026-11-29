@@ -100,7 +100,7 @@ test("time-limits.test.mjs (c) the browser install for e2e keeps its log, and th
   try {
     writeFileSync(path.join(dir, "package.json"), `${JSON.stringify({ name: "demo", private: true, scripts: { e2e: OK } }, null, 2)}\n`);
     checks(dir);
-    assert.equal(readFileSync(path.join(dir, ".devos", "logs", "e2e-install.log"), "utf8").startsWith("$ pnpm exec playwright install --with-deps chromium\n"), true);
+    assert.equal(readFileSync(path.join(dir, ".devos", "logs", "e2e-install.log"), "utf8").startsWith("$ npm exec -- playwright install --with-deps chromium\n"), true);
     const config = JSON.parse(readFileSync(path.join(dir, "devos.config.json"), "utf8"));
     assert.equal(config.check_timeout_minutes, 0.05);
     const defaults = JSON.parse(readFileSync(path.join(root, "payload", "files", "devos", "engine.defaults.json"), "utf8"));

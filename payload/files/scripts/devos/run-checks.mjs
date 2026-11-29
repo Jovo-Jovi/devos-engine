@@ -9,6 +9,7 @@ import { P, config, changedPaths, git } from "./lib.mjs";
 import * as supa from "./supabase.mjs";
 import * as r2 from "./r2.mjs";
 import * as fb from "./firebase.mjs";
+import { packageManager } from "./package-manager.mjs";
 
 const strict = process.argv.includes("--strict");
 const cfg = config();
@@ -18,6 +19,8 @@ const stackCommands = stack.commands ?? {};
 mkdirSync(P(".devos/logs"), { recursive: true });
 
 const hasPkg = existsSync(P("package.json"));
+// PR-112: a Node project's scripts run with its own package manager (stack.package_manager, PR-112).
+const pm = hasPkg ? packageManager() : null;
 const scripts = hasPkg ? JSON.parse(readFileSync(P("package.json"), "utf8")).scripts ?? {} : {};
 const before = new Set(changedPaths());
 
@@ -234,7 +237,8 @@ const record = (name, r, command, t0) => {
 };
 const pkgScript = async (script, envExtra = {}) => {
   if (!scripts[script]) return { status: 1, out: `package.json has no "${script}" script; the module requires it (docs/method/FULLSTACK_MODULE.md)` };
-  const r = await limited("pnpm", ["run", script], { shell: process.platform === "win32", env: envExtra });
+  const [cmd, ...args] = pm.run(script);
+  const r = await limited(cmd, args, { shell: process.platform === "win32", env: envExtra });
   return { status: r.timedOut ? 1 : r.status ?? 1, timedOut: r.timedOut, out: `${r.out}${r.error ? "\n" + r.error.message : ""}${stopNote(script, r)}` };
 };
 if (mod) {
@@ -287,7 +291,7 @@ if (r2Mod) {
     Object.assign(process.env, st.env);
     const rt = await r2.roundTrip();
     const tests = rt.status === 0 ? await pkgScript(r2Mod.test_script ?? "test:storage", st.env) : { status: 1, out: "skipped: the store round trip failed" };
-    record("storage", { status: rt.status || tests.status, timedOut: Boolean(tests.timedOut), out: `${rt.out}\n\n$ pnpm run ${r2Mod.test_script ?? "test:storage"}\n${tests.out}` }, `r2.mjs check + pnpm run ${r2Mod.test_script ?? "test:storage"}`, t0);
+    record("storage", { status: rt.status || tests.status, timedOut: Boolean(tests.timedOut), out: `${rt.out}\n\n$ ${pm.run(r2Mod.test_script ?? "test:storage").join(" ")}\n${tests.out}` }, `r2.mjs check + ${pm.run(r2Mod.test_script ?? "test:storage").join(" ")}`, t0);
   }
 }
 
@@ -303,7 +307,7 @@ if (fbMod) {
     else {
       Object.assign(process.env, st.env);
       record("firestore-seed", await fb.seed("local"), "firebase.mjs seed --local", t0);
-      record("firestore-rules", await pkgScript(fbMod.rules_test_script ?? "test:rules", st.env), `pnpm run ${fbMod.rules_test_script ?? "test:rules"}`, t0);
+      record("firestore-rules", await pkgScript(fbMod.rules_test_script ?? "test:rules", st.env), pm.run(fbMod.rules_test_script ?? "test:rules").join(" "), t0);
     }
   }
 }
@@ -321,10 +325,12 @@ for (const name of [...cfg.required_checks, ...cfg.optional_checks]) {
   }
   if (name === "e2e" && scripts.e2e) {
     // Playwright needs its browser. The install has a limit of its own, and its output is kept (PR-70).
-    const browser = await limited("pnpm", ["exec", "playwright", "install", "--with-deps", "chromium"], { shell: process.platform === "win32", minutes: BROWSER_MINUTES });
-    writeFileSync(P(".devos/logs/e2e-install.log"), `$ pnpm exec playwright install --with-deps chromium\n${browser.out}${browser.error ? "\n" + browser.error.message : ""}${stopNote("the browser install", browser, BROWSER_MINUTES)}`);
+    const [bcmd, ...bargs] = pm.exec("playwright", ["install", "--with-deps", "chromium"]);
+    const browser = await limited(bcmd, bargs, { shell: process.platform === "win32", minutes: BROWSER_MINUTES });
+    writeFileSync(P(".devos/logs/e2e-install.log"), `$ ${[bcmd, ...bargs].join(" ")}\n${browser.out}${browser.error ? "\n" + browser.error.message : ""}${stopNote("the browser install", browser, BROWSER_MINUTES)}`);
   }
-  let r = await run(name, "pnpm", ["run", name]);
+  const [rcmd, ...rargs] = pm.run(name);
+  let r = await run(name, rcmd, rargs);
   // PR-24: a build that failed only because the Google Fonts download failed is retried (up to 3 tries).
   const fontRe = cfg.retry_build_on ? new RegExp(cfg.retry_build_on, "i") : null;
   for (let i = 2; name === "build" && r.status === "fail" && fontRe && i <= 3; i++) {
@@ -332,7 +338,7 @@ for (const name of [...cfg.required_checks, ...cfg.optional_checks]) {
     if (!fontRe.test(log)) break;
     console.log(`build: the Google Fonts download failed; retry ${i} of 3`);
     spawnSync("sleep", ["20"]);
-    r = { ...(await run(name, "pnpm", ["run", name])), retried: i - 1 };
+    r = { ...(await run(name, rcmd, rargs)), retried: i - 1 };
   }
   results.push({ ...r, required });
 }

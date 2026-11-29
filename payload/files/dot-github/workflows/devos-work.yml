@@ -105,11 +105,12 @@ jobs:
 
       # PR-93: each tool at the exact version main's devos.config.json pins (scripts/devos/pins.mjs); Cursor's agent
       # package by its version and the SHA-256 checked before it is unpacked.
-      - name: Install pnpm and the builder's CLI
+      # PR-112: the project's package manager, as main's devos.config.json names it, at its pin; the later steps run it
+      # (DEVOS_PACKAGE_MANAGER), whatever the task branch's files say.
+      - name: Install the project's package manager and the builder's CLI
         id: pins
         run: |
-          spec=$(node scripts/devos/pins.mjs pnpm)
-          npm install -g "$spec"
+          node scripts/devos/package-manager.mjs setup
           # firebase-tools is installed after the task branch is checked out: its pin is read here, from main.
           spec=$(node scripts/devos/pins.mjs firebase)
           echo "firebase=$spec" >> "$GITHUB_OUTPUT"
@@ -170,10 +171,12 @@ jobs:
           mkdir -p .devos/logs
           cp devos/ci/mcp.ci.json .cursor/mcp.json
           if [ -f package.json ]; then
-            # Visible progress and a hard limit, so a slow registry never looks like a frozen step.
-            if ! timeout 600 pnpm install --frozen-lockfile --reporter=append-only 2>&1 | tee .devos/logs/install-before.log | grep -E "Progress|Done in|ERR" | tail -n 20; then
-              echo "::warning::pnpm install (before build) failed or took over 10 minutes; the builder will see it"
+            # PR-112: the project's own manager's frozen install, with a hard limit; its last lines show here.
+            read -ra install <<< "$(node scripts/devos/package-manager.mjs command install)"
+            if ! timeout 600 "${install[@]}" > .devos/logs/install-before.log 2>&1; then
+              echo "::warning::${install[*]} (before build) failed or took over 10 minutes; the builder will see it"
             fi
+            tail -n 20 .devos/logs/install-before.log
           fi
           if ! node scripts/devos/run-checks.mjs --install-only > .devos/logs/install-stack.log 2>&1; then
             echo "::warning::the stack's install failed; the builder will see it"
@@ -411,7 +414,8 @@ jobs:
         if: steps.bs.outputs.state == 'ok'
         run: |
           if [ -f package.json ]; then
-            timeout 600 pnpm install --frozen-lockfile --reporter=append-only > .devos/logs/install.log 2>&1 || echo "::warning::pnpm install --frozen-lockfile failed or took over 10 minutes"
+            read -ra install <<< "$(node scripts/devos/package-manager.mjs command install)"
+            timeout 600 "${install[@]}" > .devos/logs/install.log 2>&1 || echo "::warning::${install[*]} failed or took over 10 minutes"
             tail -n 3 .devos/logs/install.log
           fi
           node scripts/devos/run-checks.mjs
@@ -421,7 +425,8 @@ jobs:
         continue-on-error: true
         run: |
           if [ -f package.json ] && grep -q '"@playwright/test"' package.json; then
-            pnpm exec playwright install --with-deps chromium > .devos/logs/playwright-install.log 2>&1 || true
+            read -ra browser <<< "$(node scripts/devos/package-manager.mjs command exec playwright install --with-deps chromium)"
+            "${browser[@]}" > .devos/logs/playwright-install.log 2>&1 || true
             node scripts/devos/screens.mjs
           else
             echo "No Playwright in the project; no screenshots."
@@ -439,7 +444,8 @@ jobs:
         run: |
           if grep -q '^- Launch:' "docs/fences/$TASK.md"; then
             if [ -f package.json ] && grep -q '"@playwright/test"' package.json && [ ! -f .devos/logs/playwright-install.log ]; then
-              pnpm exec playwright install --with-deps chromium > .devos/logs/playwright-install.log 2>&1 || true
+              read -ra browser <<< "$(node scripts/devos/package-manager.mjs command exec playwright install --with-deps chromium)"
+              "${browser[@]}" > .devos/logs/playwright-install.log 2>&1 || true
             fi
             node scripts/devos/readiness.mjs --task "$TASK"
           else

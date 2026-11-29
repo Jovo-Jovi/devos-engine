@@ -327,7 +327,7 @@
     "production_url_fallback": ""
   },
   "stack": {
-    "$comment": "PR-48: the stack devos init chose. node runs package.json scripts with pnpm, as before; any other toolchain runs these commands once its manifest exists. PR-51: preview serves the production build for screens.mjs ({port} is replaced, PORT is set); empty means next start.",
+    "$comment": "PR-48: the stack devos init chose. PR-112: node runs package.json scripts with package_manager (npm, pnpm, yarn or bun; devos init, devos adopt and devos upgrade write it in devos/project.json; not set: the lockfile, then package.json packageManager, then npm), and these commands are what a person runs; any other toolchain runs these commands once its manifest exists. PR-51: preview serves the production build for screens.mjs ({port} is replaced, PORT is set); empty means next start.",
     "id": "",
     "toolchain": "node",
     "manifest": "package.json",
@@ -355,6 +355,9 @@
     "firebase": "15.34.1",
     "vercel": "65.2.0",
     "pnpm": "10.34.9",
+    "yarn": "1.22.22",
+    "bun": "1.4.4",
+    "corepack": "0.36.0",
     "cursor": {
       "version": "2026.11.05-86047df",
       "sha256_linux_x64": "170b77786cbf4c93064d64fff12b71a178b968730561c64afc2e8e752535442e"

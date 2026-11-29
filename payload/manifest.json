@@ -38,13 +38,13 @@
     {
       "path": ".claude/commands/devos-review.md",
       "stored": "dot-claude/commands/devos-review.md",
-      "sha256": "23ae9b9d34b371a743bc2bc8fba63a80a3d95bdb9d8d4e68667875323b08c089",
+      "sha256": "4ebdbcb84e3e832cb4d699dc796bbbbe4b9b40af81667f28186669c9639cc60c",
       "owner": "engine"
     },
     {
       "path": ".claude/settings.json",
       "stored": "dot-claude/settings.json",
-      "sha256": "30220933e61813f1efea617305efcd34c9d906b3a805bfbb053e1a6c77d4c474",
+      "sha256": "76c404ab7bcab4727754dac6c3af8ed6f0a69c2696a22bace4c0e99582a41206",
       "owner": "engine"
     },
     {
@@ -56,7 +56,7 @@
     {
       "path": ".cursor/cli.json",
       "stored": "dot-cursor/cli.json",
-      "sha256": "7736d0a3ca20bc2567e7301e64115e0cfb57cd9f7c5f37b1ea8836a774b7ceb7",
+      "sha256": "6914f77e392160b4c5448e99b440b1432c5d93edf2d599f952fd285b0dddd0b4",
       "owner": "engine"
     },
     {
@@ -68,13 +68,13 @@
     {
       "path": ".cursor/hooks/shell-policy.mjs",
       "stored": "dot-cursor/hooks/shell-policy.mjs",
-      "sha256": "6efa104836eeb2f52dd5690bb768401c0472ae43b541c9103d5edcfe2266dec3",
+      "sha256": "c51a4715ab43203f4b643badb7223f7bd579736f93d43cfdd85469e5742db7ef",
       "owner": "engine"
     },
     {
       "path": ".cursor/hooks/stop-guards.mjs",
       "stored": "dot-cursor/hooks/stop-guards.mjs",
-      "sha256": "51074b71166801a7a414a80e92b69bdf474954c40ea3fc87da5cb9abe2604efe",
+      "sha256": "4d9ff41f9dc7bdf098a01feda221959dfd4c504070837f1623e1a301d0d915b2",
       "owner": "engine"
     },
     {
@@ -98,7 +98,7 @@
     {
       "path": ".cursor/rules/40-environment.mdc",
       "stored": "dot-cursor/rules/40-environment.mdc",
-      "sha256": "7a6a74da7abde199403160e77e0955e684b631c1412dfbf60472a2f92829dce2",
+      "sha256": "76c722870c9a87aa6fc8559bfb4cfd68c3a6a839fa1b2a7b3c034bf327848bcb",
       "owner": "engine"
     },
     {
@@ -176,7 +176,7 @@
     {
       "path": ".github/workflows/ci.yml",
       "stored": "dot-github/workflows/ci.yml",
-      "sha256": "b01d3056cddbe727783e717034cf7aab8e9491aed15ba563712fb07892352896",
+      "sha256": "5ef7451b4cb521596662d3fc9ea6d2a0251694354c8ae950df61427446c533c3",
       "owner": "engine"
     },
     {
@@ -194,7 +194,7 @@
     {
       "path": ".github/workflows/devos-deploy.yml",
       "stored": "dot-github/workflows/devos-deploy.yml",
-      "sha256": "249fe27f01f02749c879fb6d0b563d8cf4ea19700e98766ba785ad49e1216d20",
+      "sha256": "ecbeb06f2ab57426833c356da2800d094d54073b0b4528c86b3a1d0e195bc604",
       "owner": "engine"
     },
     {
@@ -260,7 +260,7 @@
     {
       "path": ".github/workflows/devos-work.yml",
       "stored": "dot-github/workflows/devos-work.yml",
-      "sha256": "c3aaef285a629da2beb79e6935daf09aa79c9ad215f83d99f953388d102ffffa",
+      "sha256": "033b8e3eeb4e0c511f49482988be8d1743e59fba13d0a66a156d9c8ec96bdabf",
       "owner": "engine"
     },
     {
@@ -314,7 +314,7 @@
     {
       "path": "devos/engine.defaults.json",
       "stored": "devos/engine.defaults.json",
-      "sha256": "9c740b393a070640765735a9274b8580cd626bf2b01b42e262e9c8071d8af92d",
+      "sha256": "ee884817d96d02eee53889ace6206594d06bd89a157b9eec2c7f2fe834438845",
       "owner": "engine"
     },
     {
@@ -326,7 +326,7 @@
     {
       "path": "devos/prompts/builder.md",
       "stored": "devos/prompts/builder.md",
-      "sha256": "f9967edabcf564863509b2193490faef16092fde0cbd2d90bf0628d71a663a9b",
+      "sha256": "6e88f34795e6bd80b1c16cbcec4e544149dbf702024f36d7cabf64015139f260",
       "owner": "engine"
     },
     {
@@ -386,7 +386,7 @@
     {
       "path": "devos/roles/cursor-planner/cli.json",
       "stored": "devos/roles/cursor-planner/cli.json",
-      "sha256": "1f114d1c05f25651ed1e541d754bf7f2c0b1fdb96f43fb6ab71a0121fcda7ef3",
+      "sha256": "d6ea3a1def7f1682b3cf0b059f5fd640e9b6a2eb8385a3282b1ddd9be342410d",
       "owner": "engine"
     },
     {
@@ -398,7 +398,7 @@
     {
       "path": "devos/roles/cursor-reviewer/cli.json",
       "stored": "devos/roles/cursor-reviewer/cli.json",
-      "sha256": "f1e495ef50f24370728a7a7cddbf4ff82d688f66e68843d243220a0cdcb1fd15",
+      "sha256": "7c2d469c427a16b1e48d7679cf74be50da9381779e10bfec827783442ae575bd",
       "owner": "engine"
     },
     {
@@ -1724,7 +1724,7 @@
     {
       "path": "docs/method/AUTOMATION.md",
       "stored": "docs/method/AUTOMATION.md",
-      "sha256": "097839e689cd8dacde2be3bcbe922bf1edcabd303fafc1a5941018d6969e4875",
+      "sha256": "107e1a6378da5c87749311f9a553a08f3292bd6234005fa1f33bf7877a0a092f",
       "owner": "engine"
     },
     {
@@ -1748,7 +1748,7 @@
     {
       "path": "docs/method/PRECEDENTS.md",
       "stored": "docs/method/PRECEDENTS.md",
-      "sha256": "e6448b398b17bce970253266cb4e8df2e9d2ab21da894e20496a9966302e2d27",
+      "sha256": "46adcba852b740c123a63649d54097ae73ad384257d08b4dee053ac5003262ad",
       "owner": "engine"
     },
     {
@@ -1832,7 +1832,7 @@
     {
       "path": "scripts/devos/fence-check.mjs",
       "stored": "scripts/devos/fence-check.mjs",
-      "sha256": "aa0754c521e2a3f25a4b2537de43ea1ff1cf6bd163771e92a15d5197a680a095",
+      "sha256": "5aab4e537183bcb41e1e9778dff6e4011184c9690bc1333029622e9536fa1283",
       "owner": "engine"
     },
     {
@@ -1892,7 +1892,7 @@
     {
       "path": "scripts/devos/loop.mjs",
       "stored": "scripts/devos/loop.mjs",
-      "sha256": "40e2c8eb14e1c13f5451fd0cd4e5feb65f44b87287f981194c84a5f6986b8c48",
+      "sha256": "134781fe205b9cd2bb4554af3e1b5d43ae2985ed286daffcbd07491acac3d177",
       "owner": "engine"
     },
     {
@@ -1926,9 +1926,15 @@
       "owner": "engine"
     },
     {
+      "path": "scripts/devos/package-manager.mjs",
+      "stored": "scripts/devos/package-manager.mjs",
+      "sha256": "7d6f201ffa30181fea13334c1e74bf103b85dad34e97d48c35fa669d07b5ef12",
+      "owner": "engine"
+    },
+    {
       "path": "scripts/devos/pins.mjs",
       "stored": "scripts/devos/pins.mjs",
-      "sha256": "f69eda054ae93a7f01ceacf479de27fe4120fd1f7fe1035bb59f074d308624a8",
+      "sha256": "c1fbd0ee6b210cf5668dd7f1e5a99c70bc2fe49c04db9babae2fc0d7483b9f13",
       "owner": "engine"
     },
     {
@@ -1940,7 +1946,7 @@
     {
       "path": "scripts/devos/probe.mjs",
       "stored": "scripts/devos/probe.mjs",
-      "sha256": "0aed27220f7effb6e0bac46cd1a5f3363dd1cef0258a7d7e71073e01d57afc73",
+      "sha256": "39eed3e67c34964c39cbfb3e31f3f706e0adc9bbb2fffe582d85373228a22fdf",
       "owner": "engine"
     },
     {
@@ -1964,7 +1970,7 @@
     {
       "path": "scripts/devos/readiness.mjs",
       "stored": "scripts/devos/readiness.mjs",
-      "sha256": "4c17899d2c4f0f7a543d1526625435e0f2b1a02b1fc089fc9ba02b50bfdd8561",
+      "sha256": "824f7c7ca3ec088ef2529387974d540797899d3df3f9379319683c56e32be14c",
       "owner": "engine"
     },
     {
@@ -2006,13 +2012,13 @@
     {
       "path": "scripts/devos/run-checks.mjs",
       "stored": "scripts/devos/run-checks.mjs",
-      "sha256": "300d0cc13b47726cd6fa4b72b933b7f1b59b36d44567fe10d9a9c4524b5b494c",
+      "sha256": "520d71caa3bd51136cd3c1530c8a79ab861a6a1d6359c98c970a3174e2d6401b",
       "owner": "engine"
     },
     {
       "path": "scripts/devos/screens.mjs",
       "stored": "scripts/devos/screens.mjs",
-      "sha256": "f85e990e43a999828d86ffb9010020739d602fef40494c0893ae187789ffad8c",
+      "sha256": "408871dd736abb2b95c80bba28e8cdbbcab4b0074d5c20e3e9a53f00712b8ff2",
       "owner": "engine"
     },
     {
@@ -2054,7 +2060,7 @@
     {
       "path": "scripts/devos/supervisor.mjs",
       "stored": "scripts/devos/supervisor.mjs",
-      "sha256": "af9163e5d761b281813b7accdee72e15603729185c1ca4e39d10eb2e32ded7c0",
+      "sha256": "a974e505b861088b881d50cb0e0affb9ff2c79ed9924658a7f2860814f32c619",
       "owner": "engine"
     },
     {
@@ -2078,7 +2084,7 @@
     {
       "path": "scripts/devos/unit.mjs",
       "stored": "scripts/devos/unit.mjs",
-      "sha256": "9330b12815c20e891311a0c31f9e9640ac824346d4f8dbc32ce93fe222129755",
+      "sha256": "7731b93e361c8d3da9e524b8f53170ec5443da04f1464673648fc4d5f24e1a93",
       "owner": "engine"
     },
     {
@@ -2204,7 +2210,7 @@
     {
       "path": "scripts/guards/secrets.mjs",
       "stored": "scripts/guards/secrets.mjs",
-      "sha256": "09859138425d33d1503f9e248019e9e94b7d8fc5e44c0a826d8581a90270f8f0",
+      "sha256": "1d7a085154ed154d0fabbf3d392fce408ad73ec3a7d373e600d243c527ac2766",
       "owner": "engine"
     },
     {

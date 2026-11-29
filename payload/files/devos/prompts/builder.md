@@ -48,13 +48,14 @@ Rules for this run:
   Done-when (including the refusals: what must be denied, rejected or hidden), and run them. The
   reviewer judges your evidence and the runner's checks; it does not redo your work. Evidence you do
   not paste is evidence that does not exist.
-- **Never leave a command waiting.** Do not start a long-lived process in the foreground (`pnpm dev`,
-  `pnpm start`, `next dev`/`next start`, `supabase start`, any watch or UI mode): the scripts that need a
+- **Never leave a command waiting.** Do not start a long-lived process in the foreground (the `dev` or
+  `start` script, `next dev`/`next start`, `supabase start`, any watch or UI mode): the scripts that need a
   server start and stop it themselves (`scripts/devos/probe.mjs`, Playwright's `webServer`). Put
-  `timeout 1200` in front of any long command (`timeout 1200 pnpm e2e`, `timeout 900 pnpm build`). A run
+  `timeout 1200` in front of any long command (`timeout 1200 npm run e2e`, `timeout 900 npm run build`, with the
+  project's package manager, `stack.package_manager`). A run
   in which nothing changes and nothing computes for 30 minutes is stopped as stuck.
 - **Stop only what you started (PR-71).** Keep the PID of anything you start in the background
-  (`pnpm exec next start & pid=$!`) and stop it with `kill "$pid"`. Never stop processes by name or by
+  (`npm exec -- next start & pid=$!`, with the project's package manager) and stop it with `kill "$pid"`. Never stop processes by name or by
   their command line (`pkill`, `killall`, `kill 0`): that matches the runner's own processes and stops
   your run with it.
 - Before finishing, run every Done-when command yourself and copy its real output into the report.

@@ -32,8 +32,8 @@
           "kit": {
             "CLAUDE.md": "72b408e966760a66",
             ".claude/settings.json": "ef630e998fee65ac",
-            ".cursor/cli.json": "7736d0a3ca20bc25",
-            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:7a6a74da7abde199,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
+            ".cursor/cli.json": "6914f77e392160b4",
+            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:76c722870c9a87aa,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
           }
         }
       ]
@@ -60,9 +60,9 @@
           },
           "kit": {
             "CLAUDE.md": "4ba550aa030bedeb",
-            ".claude/settings.json": "30220933e61813f1",
-            ".cursor/cli.json": "7736d0a3ca20bc25",
-            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:7a6a74da7abde199,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
+            ".claude/settings.json": "76c404ab7bcab472",
+            ".cursor/cli.json": "6914f77e392160b4",
+            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:76c722870c9a87aa,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
           }
         }
       ]
@@ -96,9 +96,9 @@
           "kit": {
             "CLAUDE.md": "4ba550aa030bedeb",
             "AGENTS.md": "72b408e966760a66",
-            ".claude/settings.json": "30220933e61813f1",
-            ".cursor/cli.json": "7736d0a3ca20bc25",
-            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:7a6a74da7abde199,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
+            ".claude/settings.json": "76c404ab7bcab472",
+            ".cursor/cli.json": "6914f77e392160b4",
+            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:76c722870c9a87aa,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
           }
         }
       ]
@@ -126,9 +126,9 @@
           "kit": {
             "CLAUDE.md": "4ba550aa030bedeb",
             "GEMINI.md": "72b408e966760a66",
-            ".claude/settings.json": "30220933e61813f1",
-            ".cursor/cli.json": "7736d0a3ca20bc25",
-            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:7a6a74da7abde199,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b",
+            ".claude/settings.json": "76c404ab7bcab472",
+            ".cursor/cli.json": "6914f77e392160b4",
+            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:76c722870c9a87aa,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b",
             "<home>/.gemini/settings.json": "4ae9a642ea28968a",
             "<home>/.gemini/policies/devos.toml": "a0ecab77f3cb0599"
           }
@@ -169,9 +169,9 @@
           },
           "kit": {
             "CLAUDE.md": "4ba550aa030bedeb",
-            ".claude/settings.json": "30220933e61813f1",
-            ".cursor/cli.json": "7736d0a3ca20bc25",
-            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:7a6a74da7abde199,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
+            ".claude/settings.json": "76c404ab7bcab472",
+            ".cursor/cli.json": "6914f77e392160b4",
+            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:76c722870c9a87aa,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
           }
         }
       ]
@@ -197,8 +197,8 @@
           },
           "kit": {
             "CLAUDE.md": "4ba550aa030bedeb",
-            ".claude/settings.json": "30220933e61813f1",
-            ".cursor/cli.json": "f1e495ef50f24370",
+            ".claude/settings.json": "76c404ab7bcab472",
+            ".cursor/cli.json": "7c2d469c427a16b1",
             ".cursor/rules": "00-reviewer.mdc:94187326af495960"
           }
         }
@@ -231,9 +231,9 @@
           "kit": {
             "CLAUDE.md": "4ba550aa030bedeb",
             "AGENTS.md": "4ba550aa030bedeb",
-            ".claude/settings.json": "30220933e61813f1",
-            ".cursor/cli.json": "7736d0a3ca20bc25",
-            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:7a6a74da7abde199,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
+            ".claude/settings.json": "76c404ab7bcab472",
+            ".cursor/cli.json": "6914f77e392160b4",
+            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:76c722870c9a87aa,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
           }
         }
       ]
@@ -261,9 +261,9 @@
           "kit": {
             "CLAUDE.md": "4ba550aa030bedeb",
             "GEMINI.md": "4ba550aa030bedeb",
-            ".claude/settings.json": "30220933e61813f1",
-            ".cursor/cli.json": "7736d0a3ca20bc25",
-            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:7a6a74da7abde199,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b",
+            ".claude/settings.json": "76c404ab7bcab472",
+            ".cursor/cli.json": "6914f77e392160b4",
+            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:76c722870c9a87aa,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b",
             "<home>/.gemini/settings.json": "4ae9a642ea28968a",
             "<home>/.gemini/policies/devos.toml": "a0ecab77f3cb0599"
           }
@@ -302,9 +302,9 @@
           },
           "kit": {
             "CLAUDE.md": "4ba550aa030bedeb",
-            ".claude/settings.json": "30220933e61813f1",
-            ".cursor/cli.json": "7736d0a3ca20bc25",
-            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:7a6a74da7abde199,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
+            ".claude/settings.json": "76c404ab7bcab472",
+            ".cursor/cli.json": "6914f77e392160b4",
+            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:76c722870c9a87aa,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
           }
         }
       ]
@@ -330,8 +330,8 @@
           },
           "kit": {
             "CLAUDE.md": "4ba550aa030bedeb",
-            ".claude/settings.json": "30220933e61813f1",
-            ".cursor/cli.json": "1f114d1c05f25651",
+            ".claude/settings.json": "76c404ab7bcab472",
+            ".cursor/cli.json": "d6ea3a1def7f1682",
             ".cursor/rules": "00-planner.mdc:804516ea093a1c6f"
           }
         }
@@ -364,9 +364,9 @@
           "kit": {
             "CLAUDE.md": "4ba550aa030bedeb",
             "AGENTS.md": "4ba550aa030bedeb",
-            ".claude/settings.json": "30220933e61813f1",
-            ".cursor/cli.json": "7736d0a3ca20bc25",
-            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:7a6a74da7abde199,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
+            ".claude/settings.json": "76c404ab7bcab472",
+            ".cursor/cli.json": "6914f77e392160b4",
+            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:76c722870c9a87aa,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b"
           }
         }
       ]
@@ -394,9 +394,9 @@
           "kit": {
             "CLAUDE.md": "4ba550aa030bedeb",
             "GEMINI.md": "4ba550aa030bedeb",
-            ".claude/settings.json": "30220933e61813f1",
-            ".cursor/cli.json": "7736d0a3ca20bc25",
-            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:7a6a74da7abde199,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b",
+            ".claude/settings.json": "76c404ab7bcab472",
+            ".cursor/cli.json": "6914f77e392160b4",
+            ".cursor/rules": "00-project.mdc:81c64fec351aa4d9,10-security-data.mdc:ac12357fa063571b,20-bilingual-rtl.mdc:fac4cefdc04c0a78,30-vocabulary.mdc:c2234bc7f4fd6ee4,40-environment.mdc:76c722870c9a87aa,50-report-halt.mdc:bbdce9edb77aa3dc,60-mcp-tools.mdc:d803cb44294eb848,70-supabase.mdc:c57ca510c3ed05cd,71-r2.mdc:716cb733be07786b,72-firebase.mdc:aa02ac86111a344b",
             "<home>/.gemini/settings.json": "4ae9a642ea28968a",
             "<home>/.gemini/policies/devos.toml": "a0ecab77f3cb0599"
           }

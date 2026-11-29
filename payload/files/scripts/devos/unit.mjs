@@ -18,7 +18,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { acceptanceUnit, config, emit, fail, isMethodRow, parsePhases, unitOf, UNIT_BRANCH, UNIT_PREFIX } from "./lib.mjs";
+import { acceptanceUnit, config, emit, fail, isMethodRow, parsePhases, P, unitOf, UNIT_BRANCH, UNIT_PREFIX } from "./lib.mjs";
+import { packageManager } from "./package-manager.mjs";
 
 const MAX_PATHS = 200;
 
@@ -207,7 +208,11 @@ function cmdReport() {
   const cmp = JSON.parse(gh(["api", `repos/${repo}/compare/${mainSha}...${branch}`]) || "{}");
   const paths = (cmp.files ?? []).map((f) => f.filename);
   const fences = (cmp.files ?? []).filter((f) => /^docs\/fences\/[^/]+\.md$/.test(String(f.filename))).map((f) => ({ path: f.filename, status: f.status }));
-  const stack = { ...(cfg.stack?.commands ?? {}), preview: cfg.stack?.preview ?? "" };
+  // PR-112: a Node project's own package manager says how to install, build and start it.
+  const pm = (cfg.stack?.toolchain || "node") === "node" && existsSync(P("package.json")) ? packageManager() : null;
+  const stack = pm
+    ? { install: pm.install.join(" "), build: pm.run("build").join(" "), preview: cfg.stack?.preview || pm.exec("next", ["start"]).join(" ") }
+    : { ...(cfg.stack?.commands ?? {}), preview: cfg.stack?.preview ?? "" };
   writeFileSync(arg("file"), reportText({ unit, rows, unitRows, prs, paths, total: paths.length, capped: paths.length >= 300, stack, fences }));
   emit({ first: unit.first, last: unit.last });
 }

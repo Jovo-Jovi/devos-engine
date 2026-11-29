@@ -13,6 +13,6 @@ process.stdin.on("end", () => {
   if (r.status === 0) { process.stdout.write("{}"); return; }
   const failing = (r.stdout || "").split(/\r?\n/).filter((l) => /FAIL|^\s{4}/.test(l)).slice(0, 40).join("\n");
   process.stdout.write(JSON.stringify({
-    followup_message: `Dev OS guards failed:\n${failing}\n\nFix these inside the fence's scope and re-run \`pnpm guards\`. If a fix needs a path the fence protects, HALT per the STOP block and say so in the report.`,
+    followup_message: `Dev OS guards failed:\n${failing}\n\nFix these inside the fence's scope and re-run \`node scripts/guards/run-all.mjs\`. If a fix needs a path the fence protects, HALT per the STOP block and say so in the report.`,
   }));
 });

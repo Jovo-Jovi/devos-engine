@@ -79,10 +79,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: pnpm, at the version devos.config.json pins (PR-93)
-        run: |
-          spec=$(node scripts/devos/pins.mjs pnpm)
-          npm install -g "$spec"
+      - name: The project's package manager, at its pin (PR-93, PR-112)
+        run: node scripts/devos/package-manager.mjs setup
       # PR-27: every setting the deploy needs, checked by name before anything moves. If one is missing
       # the deploy stops here with the full list; the setup issue has the steps, and once they are done
       # devos-setup re-runs this deploy by itself.
@@ -119,7 +117,8 @@ jobs:
         run: node scripts/devos/setup-check.mjs --for deploy
       - name: Gate check — the guards must pass on what ships
         run: |
-          pnpm install --frozen-lockfile
+          read -ra install <<< "$(node scripts/devos/package-manager.mjs command install)"
+          "${install[@]}"
           node scripts/guards/run-all.mjs
       # PR-95 (N5): the deploy's CLIs, each with its whole tree locked in devos/tools/<tool>/package-lock.json and checked
       # by integrity; no install script runs, and this step holds no secret. Each must be the version devos.config.json

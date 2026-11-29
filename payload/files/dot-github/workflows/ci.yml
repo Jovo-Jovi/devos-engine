@@ -26,10 +26,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
-      - name: pnpm, at the version devos.config.json pins (PR-93)
-        run: |
-          spec=$(node scripts/devos/pins.mjs pnpm)
-          npm install -g "$spec"
+      - name: The project's package manager, at its pin (PR-93, PR-112)
+        run: node scripts/devos/package-manager.mjs setup
       - name: Stack toolchain (PR-48)
         id: tc
         run: echo "toolchain=$(node -p "require('./devos.config.json').stack?.toolchain || 'node'")" >> "$GITHUB_OUTPUT"
@@ -68,7 +66,11 @@ jobs:
           spec=$(node scripts/devos/pins.mjs firebase)
           npm install -g "$spec"
       - name: Install
-        run: if [ -f package.json ]; then pnpm install --frozen-lockfile; fi
+        run: |
+          if [ -f package.json ]; then
+            read -ra install <<< "$(node scripts/devos/package-manager.mjs command install)"
+            "${install[@]}"
+          fi
       - name: Guards, typecheck, lint, test, build (+ e2e when present)
         run: node scripts/devos/run-checks.mjs --strict
       # PR-67: the gate doctor reads ci-results.json and logs/ from this artifact; screenshots and *.env files stay out.

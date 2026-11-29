@@ -21,6 +21,7 @@ import { launchLine } from "./fence-check.mjs";
 import { P, config } from "./lib.mjs";
 import { AXE_TAGS } from "./screens.mjs";
 import { readEnvFile } from "./supabase.mjs";
+import { packageManager } from "./package-manager.mjs";
 import { audit } from "../guards/deps.mjs";
 
 export const CHECKS = ["headers", "audit", "accessibility", "speed"];
@@ -144,7 +145,11 @@ async function serve(port, base) {
   const env = { ...process.env, ...readEnvFile(), PORT: String(port), HOST: "127.0.0.1", NITRO_PORT: String(port), NITRO_HOST: "127.0.0.1" };
   let server;
   if (preview) server = spawn(preview, { cwd: P(), env, stdio: "ignore", shell: true, detached: process.platform !== "win32" });
-  else if (existsSync(P(".next"))) server = spawn("pnpm", ["exec", "next", "start", "-p", String(port)], { cwd: P(), env, stdio: "ignore", shell: process.platform === "win32", detached: process.platform !== "win32" });
+  else if (existsSync(P(".next"))) {
+    // PR-112: with the project's own package manager.
+    const [cmd, ...args] = packageManager().exec("next", ["start", "-p", String(port)]);
+    server = spawn(cmd, args, { cwd: P(), env, stdio: "ignore", shell: process.platform === "win32", detached: process.platform !== "win32" });
+  }
   else return { error: "no local build to serve: devos.config.json names no stack.preview and there is no .next build" };
   const url = `http://127.0.0.1:${port}`;
   const stop = () => {

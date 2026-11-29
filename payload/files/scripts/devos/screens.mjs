@@ -20,6 +20,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { P, config } from "./lib.mjs";
 import { readEnvFile } from "./supabase.mjs";
+import { packageManager } from "./package-manager.mjs";
 
 const NAME_RE = /^[a-z0-9][a-z0-9-]*$/;
 const ACTIONS = new Set(["click", "hover", "focus"]);
@@ -478,7 +479,9 @@ async function main() {
       });
     } else {
       if (!existsSync(P(".next"))) { console.log("screens: no .next build; skipped"); process.exit(0); }
-      server = spawn("pnpm", ["exec", "next", "start", "-p", String(port)], {
+      // PR-112: with the project's own package manager.
+      const [cmd, ...args] = packageManager().exec("next", ["start", "-p", String(port)]);
+      server = spawn(cmd, args, {
         cwd: P(), env, stdio: "ignore", shell: process.platform === "win32", detached: process.platform !== "win32",
       });
     }

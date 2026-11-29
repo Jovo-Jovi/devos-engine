@@ -2,9 +2,27 @@
 // Cursor beforeShellExecution hook: defence in depth for PR-04 and the builder's surface.
 // The runner's checkout has no git credential and its surface guard runs after the builder, so
 // this hook is a second line, mainly for manual IDE sessions.
+// PR-112: the project's own package manager (devos.config.json stack.package_manager, else its lockfile): adding a
+// dependency with any other one is refused.
+async function projectManager() {
+  try {
+    const { resolve } = await import(new URL("../../scripts/devos/package-manager.mjs", import.meta.url));
+    return resolve().name;
+  } catch {
+    return "";
+  }
+}
+const INSTALLS = {
+  npm: /\bnpm\s+(i|install|add)\b(?!.*\s-g\b)/,
+  pnpm: /\bpnpm\s+(i|install|add)\b(?!.*\s(-g|--global)\b)/,
+  yarn: /\byarn\s+(install|add)\b(?!.*\bglobal\b)/,
+  bun: /\bbun\s+(i|install|add)\b(?!.*\s(-g|--global)\b)/,
+};
+
 let raw = "";
 process.stdin.on("data", (c) => (raw += c));
-process.stdin.on("end", () => {
+process.stdin.on("end", async () => {
+  const manager = await projectManager();
   let cmd = "";
   try { cmd = JSON.parse(raw).command ?? ""; } catch { /* no input */ }
   const automated = process.env.DEVOS_AUTOMATED === "1";
@@ -15,7 +33,7 @@ process.stdin.on("end", () => {
     [/\bsudo\b/, "No sudo."],
     [/\brm\s+-[a-z]*r[a-z]*f?\s+(\/|~|\$HOME)(\s|$)/, "Refusing to delete a root or home directory."],
     [/\bcurl\b[^|]*\|\s*(ba)?sh\b/, "No piping downloads into a shell."],
-    [/\bnpm\s+(i|install|add)\b(?!.*\s-g\b)/, "This repo uses pnpm; use `pnpm add`."],
+    ...Object.entries(INSTALLS).filter(([name]) => manager && name !== manager).map(([name, re]) => [re, `This project uses ${manager}, not ${name} (stack.package_manager); add dependencies with ${manager}.`]),
     [/\b(supabase\s+db\s+push|vercel\s+--prod|vercel\s+deploy)\b/, "No deploys or database pushes from the builder."],
   ];
   if (automated) {

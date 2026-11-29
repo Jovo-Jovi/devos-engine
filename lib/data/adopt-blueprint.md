@@ -48,7 +48,9 @@ Read first:
      ordered by what the developer needs first.
 5. **T01 makes DEV_OS's checks run on the code as it is.** It is not the scaffold and builds no feature.
    - It sets `devos/project.json` `stack.commands` to the project's own commands: install, typecheck, lint, test and
-     build (for a Node project, from `package.json` `scripts`).
+     build (for a Node project, from `package.json` `scripts`). A Node project's checks run those scripts with its
+     own package manager, `stack.package_manager`, which devos writes: never change it, and never add another
+     manager's lockfile.
    - Its Done-when is `node scripts/devos/run-checks.mjs --strict` exiting 0. It fixes only what stops a check
      from running, and names every such fix in its Steps.
    - Its `- Paths:` line lists exactly the files those fixes need.

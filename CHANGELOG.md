@@ -70,6 +70,12 @@ the release.
   with builders on two tools, `devos init`, `devos adopt` and the setup page ask whether one takes a task over when
   the default builder's tool is out (`agents.fallback_builder`, PR-76). The summary lists each suggestion you left
   unset. `devos init --plan` now accepts `fallback_builder`.
+- **Each project keeps its own package manager (PR-112).** npm, pnpm, yarn and bun projects are installed and run with
+  their own: the checks, the work job, the deploy, the screenshots and the local loop no longer run pnpm on a project
+  that does not use it. The manager is `stack.package_manager` in `devos/project.json`: `devos adopt` reads it from
+  the lockfile (or `package.json` `packageManager`, else npm), `devos init` keeps pnpm for its own stacks, and
+  `devos upgrade` writes it once for an older project. Its version is your `packageManager` field's, or the engine's
+  pin. The agents may run each manager's scripts, and Cursor refuses a dependency added with another manager.
 
 ## 1.13.18 — 2026-11-26
 

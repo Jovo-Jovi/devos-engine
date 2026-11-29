@@ -21,7 +21,8 @@ export const RULES = [
   { re: /\b[a-f0-9]{32}\.r2\.cloudflarestorage\.com\b/, label: "R2 account endpoint (keep it in secrets)" },
   { re: /\bAIza[0-9A-Za-z_-]{35}\b/, label: "Google API key" },
 ];
-export const SKIP = [/^pnpm-lock\.yaml$/, /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|pdf|zip)$/i, /^scripts\/guards\/secrets\.mjs$/];
+// PR-112: every package manager's lockfile: integrity hashes, never a secret.
+export const SKIP = [/^(pnpm-lock\.yaml|package-lock\.json|yarn\.lock|bun\.lockb?)$/, /\.(png|jpe?g|gif|webp|ico|woff2?|ttf|pdf|zip)$/i, /^scripts\/guards\/secrets\.mjs$/];
 
 export default function secrets() {
   const files = repoFiles().filter((f) => !SKIP.some((s) => s.test(f)));
