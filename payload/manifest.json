@@ -314,7 +314,7 @@
     {
       "path": "devos/engine.defaults.json",
       "stored": "devos/engine.defaults.json",
-      "sha256": "ee884817d96d02eee53889ace6206594d06bd89a157b9eec2c7f2fe834438845",
+      "sha256": "1a4d6f53f759217fcc5f996609c7dab0c2520533ce5450826c794bc85b348593",
       "owner": "engine"
     },
     {
@@ -350,7 +350,7 @@
     {
       "path": "devos/prompts/reviewer.md",
       "stored": "devos/prompts/reviewer.md",
-      "sha256": "2d79b97eb113768c782e786ab63ceff4a29e424d4e261bdb018a62e43d57447e",
+      "sha256": "b7fb9c4813c3a152d1d1d8e1875aa704bd4119a315800d045376724685aedfd5",
       "owner": "engine"
     },
     {
@@ -1724,7 +1724,7 @@
     {
       "path": "docs/method/AUTOMATION.md",
       "stored": "docs/method/AUTOMATION.md",
-      "sha256": "107e1a6378da5c87749311f9a553a08f3292bd6234005fa1f33bf7877a0a092f",
+      "sha256": "5480acbe1d0f963551f8d3469af30e98314bd3aaf83c65ae476617b31730b05a",
       "owner": "engine"
     },
     {
@@ -1748,13 +1748,13 @@
     {
       "path": "docs/method/PRECEDENTS.md",
       "stored": "docs/method/PRECEDENTS.md",
-      "sha256": "46adcba852b740c123a63649d54097ae73ad384257d08b4dee053ac5003262ad",
+      "sha256": "c07dee7692cd782071f3c92480f26d72608284f670404e5a0459cc5ae28fde6a",
       "owner": "engine"
     },
     {
       "path": "docs/method/READINESS.md",
       "stored": "docs/method/READINESS.md",
-      "sha256": "74aee410869e443f4f1c4cb8bb19ad19911e994180a6b78dbe7dced64930cc0c",
+      "sha256": "27876e8711d441aa162f9ed6a290e044776a64531692190232bb0330c74887dd",
       "owner": "engine"
     },
     {
@@ -1928,7 +1928,7 @@
     {
       "path": "scripts/devos/package-manager.mjs",
       "stored": "scripts/devos/package-manager.mjs",
-      "sha256": "7d6f201ffa30181fea13334c1e74bf103b85dad34e97d48c35fa669d07b5ef12",
+      "sha256": "337e70fad63abd2ad5c272201078a123899c573ff0ec5144ca0ea44ec4962198",
       "owner": "engine"
     },
     {
@@ -1970,7 +1970,7 @@
     {
       "path": "scripts/devos/readiness.mjs",
       "stored": "scripts/devos/readiness.mjs",
-      "sha256": "824f7c7ca3ec088ef2529387974d540797899d3df3f9379319683c56e32be14c",
+      "sha256": "9cca1bf792416549a4a975bdb2ab8f0d031d8bad563dbfb4bafa716b6bd45096",
       "owner": "engine"
     },
     {
@@ -2126,7 +2126,7 @@
     {
       "path": "scripts/guards/deps.mjs",
       "stored": "scripts/guards/deps.mjs",
-      "sha256": "52e2a79845e52d05caa75f93f7d312d02a3906a475d48c73b736ab54edbd8d2c",
+      "sha256": "1670cfb6290794489abf03d98b30ad378672fd7608d4ba1e78b74c758d3349f1",
       "owner": "engine"
     },
     {

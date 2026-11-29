@@ -135,7 +135,7 @@ test("package-manager.test.mjs (d) the CLI in an installed project: name, comman
     assert.equal(pm(dir, ["command", "install"], { DEVOS_PACKAGE_MANAGER: "npm" }).stdout, "npm ci\n");
     const refused = pm(dir, ["command", "run"]);
     assert.equal(refused.status, 1);
-    assert.equal(refused.stderr, "package-manager: command install | run <script> | exec <bin> [args…]\n");
+    assert.equal(refused.stderr, "package-manager: command install | audit | run <script> | exec <bin> [args…]\n");
     // setup: a stand-in npm records what it was asked to install.
     const log = path.join(bin, "npm.log");
     writeFileSync(path.join(bin, "npm"), `#!/bin/sh\nprintf '%s\\n' "$*" >> "${log}"\n`);

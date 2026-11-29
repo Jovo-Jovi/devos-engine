@@ -37,7 +37,8 @@ Check every layer the product has. A layer the product does not have is not appl
   - a `Referrer-Policy`;
   - frame protection (`frame-ancestors` or `X-Frame-Options`);
   - and no `X-Powered-By` (ASVS V3.4, V13.4).
-- **[tool] audit.** `pnpm audit` finds no high or critical advisory (PR-85), whatever the task changed.
+- **[tool] audit.** The project's own package manager's audit finds no high or critical advisory (PR-85, PR-113), whatever
+  the task changed. The owner waives one in `devos/project.json` `guards.audit_waivers`, with a recorded decision.
 - **[review]** Sign-in, sessions and tokens meet V6, V7 and V9 (V10 with OAuth) at the level.
 - **[review]** Every object and field a user reaches is checked for that user (V8): per route, per query, per row rule.
 - **[review]** No secret is in the code, the build output, a log or the client bundle (V13.3). Keys are the

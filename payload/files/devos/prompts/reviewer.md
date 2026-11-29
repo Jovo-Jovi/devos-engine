@@ -129,9 +129,10 @@ publish job takes only your review file and fences, and main's rules decide.
    `## Generated media` in the evidence says what the step before the builder made (PR-81). A fence you
    write whose screens show planned media names them: `- Media: \`<id>\` · …`.
    **Dependencies (PR-85):** `guard:deps` fails a package a manifest gains that the fence's `- Dependencies:` line
-   does not name, and a high or critical advisory of `pnpm audit`. Judge each new package's need, and any copyleft
-   licence its note warns of, before a PASS; pass an audit waiver (`pnpm.auditConfig`) only with the owner's recorded
-   decision. Every fence you write names the packages its task may add: `- Dependencies: \`<package>\` · …`, or
+   does not name, and a high or critical advisory of the project's package manager's audit. Judge each new package's
+   need, and any copyleft licence its note warns of, before a PASS. Only the owner waives an advisory
+   (`guards.audit_waivers` in `devos/project.json`, PR-113): FAIL a change that adds a manager's own ignore setting
+   (`pnpm.auditConfig`, `.yarnrc.yml` `npmAuditIgnoreAdvisories`) without the owner's recorded decision. Every fence you write names the packages its task may add: `- Dependencies: \`<package>\` · …`, or
    `none`.
    **The launch task (PR-88)** has a `- Launch:` line. Go through `docs/method/READINESS.md` for every layer the
    product has. Verify the ASVS at the level `## Production readiness` in the evidence gives, in the chapters your

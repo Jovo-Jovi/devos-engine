@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 // PR-85: the dependency gate, Node first. A task names the packages it adds (`- Dependencies:`), the stack's audit
 // blocks high and critical advisories when the dependencies change, and a copyleft licence is a warning.
@@ -13,8 +13,8 @@ Object.assign(process.env, { GIT_CONFIG_COUNT: "2", GIT_CONFIG_KEY_0: "maintenan
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const bin = path.join(root, "bin", "devos.mjs");
 
-// A pnpm on PATH that answers `pnpm audit` with STUB_AUDIT (its JSON, or any text) and logs every call. No real pnpm
-// and no network: the audit's answer is the test's.
+// A pnpm (and an npm) on PATH that answers its audit with STUB_AUDIT (its JSON, or any text) and logs every call. No
+// real package manager and no network: the audit's answer is the test's.
 const PNPM_STUB = `import { appendFileSync } from "node:fs";
 appendFileSync(process.env.STUB_PNPM_LOG, JSON.stringify(process.argv.slice(2)) + "\\n");
 process.stdout.write(process.env.STUB_AUDIT ?? JSON.stringify({ advisories: {}, metadata: { vulnerabilities: {} } }));
@@ -24,20 +24,27 @@ process.exit(Number(process.env.STUB_AUDIT_EXIT ?? 0));
 function stubs(dir) {
   mkdirSync(dir, { recursive: true });
   writeFileSync(path.join(dir, "pnpm-stub.mjs"), PNPM_STUB);
-  if (process.platform === "win32") {
-    writeFileSync(path.join(dir, "pnpm.cmd"), "@node \"%~dp0pnpm-stub.mjs\" %*\r\n");
-    return;
+  for (const name of ["pnpm", "npm"]) {
+    if (process.platform === "win32") {
+      writeFileSync(path.join(dir, `${name}.cmd`), "@node \"%~dp0pnpm-stub.mjs\" %*\r\n");
+      continue;
+    }
+    writeFileSync(path.join(dir, name), `#!/usr/bin/env node\n${PNPM_STUB}`);
+    chmodSync(path.join(dir, name), 0o755);
   }
-  writeFileSync(path.join(dir, "pnpm"), `#!/usr/bin/env node\n${PNPM_STUB}`);
-  chmodSync(path.join(dir, "pnpm"), 0o755);
 }
 
 const FENCE = (deps) => `## T07 — Invoices\n\n- Builder: grok-4.7 · Effort: high · Fast: no\n- Layers: backend\n- Paths: \`src/**\` · \`package.json\` · \`apps/web/**\`\n${deps === null ? "" : `- Dependencies: ${deps}\n`}\n### Done when\n\n- D1. Tests pass.\n\n### Do NOT\n\n- Run git.\n`;
 const BASE = { name: "shop", dependencies: { next: "15.0.0", react: "19.0.0" }, devDependencies: { typescript: "5.6.0" } };
 const json = (value) => `${JSON.stringify(value, null, 2)}\n`;
 
-/** An installed project on a task branch `task/T07` whose base (`origin/main`) has BASE as its package.json. */
-function project(deps) {
+/**
+ * An installed project on a task branch `task/T07` whose base (`origin/main`) has BASE as its package.json, and
+ * pnpm-lock.yaml. With `manager`, devos/project.json records it (`stack.package_manager`; npm's lockfile is
+ * package-lock.json), and with `guards`, adds them.
+ */
+function project(deps, { manager = "", guards = null } = {}) {
+  const npm = manager === "npm";
   const parent = mkdtempSync(path.join(tmpdir(), "devos-deps-"));
   const dir = path.join(parent, "project");
   mkdirSync(dir);
@@ -45,7 +52,16 @@ function project(deps) {
   const installed = spawnSync(process.execPath, [bin, "install", dir, "--key", "DEMO"], { encoding: "utf8", windowsHide: true });
   assert.equal(installed.status, 0, installed.stdout + installed.stderr);
   cpSync(path.join(root, "test", "fixtures", "docs"), path.join(dir, "docs"), { recursive: true });
-  put(dir, { "docs/fences/T07.md": FENCE(deps), "package.json": json(BASE), "pnpm-lock.yaml": "lockfileVersion: '9.0'\n", "src/index.ts": "export {};\n" });
+  put(dir, { "docs/fences/T07.md": FENCE(deps), "package.json": json(BASE), [npm ? "package-lock.json" : "pnpm-lock.yaml"]: npm ? json({ name: "shop", lockfileVersion: 3 }) : "lockfileVersion: '9.0'\n", "src/index.ts": "export {};\n" });
+  if (manager || guards) {
+    const projectFile = path.join(dir, "devos", "project.json");
+    const value = JSON.parse(readFileSync(projectFile, "utf8"));
+    if (manager) value.stack = { ...(value.stack ?? {}), package_manager: manager };
+    if (guards) value.guards = { ...(value.guards ?? {}), ...guards };
+    writeFileSync(projectFile, json(value));
+    const written = spawnSync(process.execPath, ["scripts/devos/config.mjs", "--write"], { cwd: dir, encoding: "utf8", windowsHide: true });
+    assert.equal(written.status, 0, written.stdout + written.stderr);
+  }
   for (const args of [["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-q", "-m", "base"], ["update-ref", "refs/remotes/origin/main", "HEAD"], ["switch", "-q", "-c", "task/T07"]]) git(dir, args);
   return { parent, dir, log: path.join(parent, "pnpm.log") };
 }
@@ -124,7 +140,7 @@ test("deps-gate.test.mjs (b) a package a manifest gains must be named on the Dep
 });
 
 test("deps-gate.test.mjs (c) the audit fails a high or critical advisory and one that does not answer, whenever a manifest or the lockfile changed", () => {
-  const p = project("none");
+  const p = project("none", { manager: "pnpm" });
   try {
     put(p.dir, { "pnpm-lock.yaml": "lockfileVersion: '9.0'\n# updated\n" });
     const report = {
@@ -138,8 +154,8 @@ test("deps-gate.test.mjs (c) the audit fails a high or critical advisory and one
     assert.deepEqual(guard(p, { STUB_AUDIT: JSON.stringify(report), STUB_AUDIT_EXIT: "1" }), {
       status: "FAIL",
       findings: [
-        "minimist — critical: Prototype pollution (https://github.com/advisories/GHSA-xxxx-yyyy-zzzz); upgrade it, or waive it in package.json pnpm.auditConfig with the owner's recorded decision (PR-85)",
-        "lodash — high: Prototype pollution (GHSA-aaaa-bbbb-cccc); upgrade it, or waive it in package.json pnpm.auditConfig with the owner's recorded decision (PR-85)",
+        "minimist — critical: Prototype pollution (GHSA-xxxx-yyyy-zzzz); upgrade it, or ask the owner to waive it in devos/project.json guards.audit_waivers with a recorded decision (PR-113)",
+        "lodash — high: Prototype pollution (GHSA-aaaa-bbbb-cccc); upgrade it, or ask the owner to waive it in devos/project.json guards.audit_waivers with a recorded decision (PR-113)",
       ],
       note: "0 package(s) added; audit: 2 high or critical",
     });
@@ -188,6 +204,88 @@ test("deps-gate.test.mjs (d) a copyleft licence is a warning in the note, never 
   } finally {
     done(p);
   }
+});
+
+// The real reports of each manager's audit (2026-11-29) for a project with lodash 4.17.20 and minimist 1.2.5:
+// npm 10.9, pnpm 10.28, yarn 1.22.22, yarn 4.9.2 and bun 1.4.4. pnpm's and yarn 1's long texts are left out.
+const AUDITS = [["npm.json", "npm", false], ["pnpm.json", "pnpm", false], ["yarn1.ndjson", "yarn", false], ["yarn-berry.ndjson", "yarn", true], ["bun.json", "bun", false]];
+const SAME = [
+  "minimist critical GHSA-xvch-5gv4-984h Prototype Pollution in minimist",
+  "lodash high GHSA-35jh-r3h4-6jhm Command Injection in lodash",
+  "lodash high GHSA-r5fr-rjxr-66jc lodash vulnerable to Code Injection via `_.template` imports key names",
+];
+
+test("deps-gate.test.mjs (f) every package manager's audit report is read into the same list; output that is not its report is an error (PR-113)", async () => {
+  const { blockingAdvisories } = await import(pathToFileURL(path.join(root, "payload", "files", "scripts", "guards", "deps.mjs")).href);
+  const { commands } = await import(pathToFileURL(path.join(root, "payload", "files", "scripts", "devos", "package-manager.mjs")).href);
+  for (const [file, manager, berry] of AUDITS) {
+    const text = readFileSync(path.join(root, "test", "fixtures", "audits", file), "utf8");
+    const report = blockingAdvisories(text, { manager, berry, status: 1 });
+    assert.deepEqual(report.advisories.map((item) => `${item.name} ${item.severity} ${item.id} ${item.title}`), SAME, file);
+    // The moderate advisories are in each report, and left out.
+    assert.equal(text.includes("GHSA-29mw-wpgm-hmr9"), true, file);
+  }
+  // A clean report of each.
+  const clean = { npm: JSON.stringify({ auditReportVersion: 2, vulnerabilities: {}, metadata: {} }), pnpm: JSON.stringify({ actions: [], advisories: {}, muted: [] }), bun: "{}" };
+  for (const [manager, text] of Object.entries(clean)) assert.deepEqual(blockingAdvisories(text, { manager }), { advisories: [] }, manager);
+  assert.deepEqual(blockingAdvisories('{"type":"auditSummary","data":{"vulnerabilities":{"high":0}}}\n', { manager: "yarn" }), { advisories: [] });
+  assert.deepEqual(blockingAdvisories("", { manager: "yarn", berry: true, status: 0 }), { advisories: [] });
+  // What is not a report.
+  assert.deepEqual(blockingAdvisories("", { manager: "yarn", berry: true, status: 1 }), { error: "no report in its output" });
+  assert.deepEqual(blockingAdvisories("➤ YN0035: The remote server failed to provide the requested resource", { manager: "yarn", berry: true, status: 1 }), { error: "its output is not JSON" });
+  assert.deepEqual(blockingAdvisories("", { manager: "yarn" }), { error: "no audit summary in its output" });
+  assert.deepEqual(blockingAdvisories('{"type":"error","data":"An unexpected error occurred: \\"https://registry.yarnpkg.com/-/npm/v1/security/audits/quick: Request failed\\"."}', { manager: "yarn" }), { error: 'An unexpected error occurred: "https://registry.yarnpkg.com/-/npm/v1/security/audits/quick: Request failed".' });
+  assert.deepEqual(blockingAdvisories(JSON.stringify({ error: { code: "ENOLOCK", summary: "This command requires an existing lockfile." } }), { manager: "npm" }), { error: "This command requires an existing lockfile." });
+  assert.deepEqual(blockingAdvisories("error: audit failed", { manager: "bun" }), { error: "its output is not JSON" });
+  assert.deepEqual(blockingAdvisories(JSON.stringify({ lodash: "high" }), { manager: "bun" }), { error: "no advisories in its output" });
+  // The audit each manager runs.
+  assert.deepEqual(commands("npm").audit, ["npm", "audit", "--json"]);
+  assert.deepEqual(commands("pnpm").audit, ["pnpm", "audit", "--audit-level", "high", "--json"]);
+  assert.deepEqual(commands("bun").audit, ["bun", "audit", "--json"]);
+  const dir = mkdtempSync(path.join(tmpdir(), "devos-yarn-"));
+  try {
+    assert.deepEqual(commands("yarn", { root: dir }).audit, ["yarn", "audit", "--json"]);
+    writeFileSync(path.join(dir, ".yarnrc.yml"), "nodeLinker: node-modules\n");
+    assert.deepEqual(commands("yarn", { root: dir }).audit, ["yarn", "npm", "audit", "--all", "--recursive", "--json"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("deps-gate.test.mjs (g) an npm project is audited with npm, any lockfile's change runs it, and only the owner's waiver with a decision leaves an advisory out (PR-113)", () => {
+  const waiver = { id: "GHSA-35jh-r3h4-6jhm", decision: "The owner, 2026-11-29: lodash's template is not used; upgrade in T09" };
+  const p = project("none", { manager: "npm", guards: { audit_waivers: [waiver, { id: "GHSA-r5fr-rjxr-66jc" }] } });
+  try {
+    const report = readFileSync(path.join(root, "test", "fixtures", "audits", "npm.json"), "utf8");
+    // Only the lockfile changed: the audit runs, with npm.
+    put(p.dir, { "package-lock.json": json({ name: "shop", lockfileVersion: 3, packages: {} }) });
+    const result = guard(p, { STUB_AUDIT: report, STUB_AUDIT_EXIT: "1" });
+    assert.deepEqual(audits(p), [["audit", "--json"]]);
+    // The waiver with a decision leaves lodash's command injection out; the one without a decision waives nothing.
+    assert.deepEqual(result, {
+      status: "FAIL",
+      findings: [
+        "minimist — critical: Prototype Pollution in minimist (GHSA-xvch-5gv4-984h); upgrade it, or ask the owner to waive it in devos/project.json guards.audit_waivers with a recorded decision (PR-113)",
+        "lodash — high: lodash vulnerable to Code Injection via `_.template` imports key names (GHSA-r5fr-rjxr-66jc); upgrade it, or ask the owner to waive it in devos/project.json guards.audit_waivers with a recorded decision (PR-113)",
+      ],
+      note: "0 package(s) added; audit: 2 high or critical, 1 waived (guards.audit_waivers: GHSA-35jh-r3h4-6jhm)",
+    });
+    // An audit that is not a report fails the gate in npm's own words.
+    assert.deepEqual(guard(p, { STUB_AUDIT: JSON.stringify({ error: { code: "EAUDITNOLOCK", summary: "Neither npm-shrinkwrap.json nor package-lock.json was found" } }), STUB_AUDIT_EXIT: "1" }).findings, ["npm audit — did not run (Neither npm-shrinkwrap.json nor package-lock.json was found); the gate needs its answer (PR-85)"]);
+    // Without npm's lockfile, the gate names it.
+    rmSync(path.join(p.dir, "package-lock.json"));
+    assert.deepEqual(guard(p).findings, ["package-lock.json — missing, and the audit reads it: run npm install (PR-85)"]);
+  } finally {
+    done(p);
+  }
+  // The method, the manual, the readiness checklist, the reviewer's prompt and the changelog say so.
+  const read = (rel) => readFileSync(path.join(root, rel), "utf8");
+  assert.equal(read("payload/files/docs/method/PRECEDENTS.md").includes("| PR-113 | **Every package manager's audit gates a dependency change, and only the owner waives an advisory.** Amends PR-85, PR-88 and PR-112."), true);
+  assert.equal(read("payload/files/docs/method/PRECEDENTS.md").includes("**Live maximum: PR-113.**"), true);
+  assert.equal(read("payload/files/docs/method/AUTOMATION.md").includes("**Audit waivers (PR-113).** `guards.audit_waivers` in `devos/project.json`"), true);
+  assert.equal(read("payload/files/docs/method/READINESS.md").includes("- **[tool] audit.** The project's own package manager's audit finds no high or critical advisory (PR-85, PR-113)"), true);
+  assert.equal(read("payload/files/devos/prompts/reviewer.md").includes("Only the owner waives an advisory\n   (`guards.audit_waivers` in `devos/project.json`, PR-113)"), true);
+  assert.equal(read("CHANGELOG.md").includes("- **Every package manager's audit gates a dependency change (PR-113).**"), true);
 });
 
 test("deps-gate.test.mjs (e) the method, the manual, the handbook, the prompts and the changelog say so (PR-85)", () => {

@@ -11,6 +11,7 @@
 //        node scripts/devos/package-manager.mjs command install             → the frozen install, as one line
 //        node scripts/devos/package-manager.mjs command run <script>        → the script's run
 //        node scripts/devos/package-manager.mjs command exec <bin> [args…]  → a binary of the project's own
+//        node scripts/devos/package-manager.mjs command audit               → its audit, as JSON (PR-113)
 //        node scripts/devos/package-manager.mjs lockfile                    → the lockfile it installs from
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, readFileSync, realpathSync } from "node:fs";
@@ -68,14 +69,17 @@ export function yarnBerry(root = ROOT) {
   return existsSync(path.join(root, ".yarnrc.yml"));
 }
 
-/** The commands of `name`: install (frozen), run(script), exec(bin, args) as argument lists, and its lockfile. */
+/**
+ * The commands of `name`: install (frozen), run(script), exec(bin, args) and audit (its JSON, PR-113) as argument
+ * lists, and its lockfile. Yarn 2+ audits the transitive dependencies of every workspace, as the others do.
+ */
 export function commands(name, { root = ROOT } = {}) {
   const berry = name === "yarn" && yarnBerry(root);
   const table = {
-    npm: { install: ["npm", "ci"], run: (s) => ["npm", "run", s], exec: (b, a) => ["npm", "exec", "--", b, ...a], lockfile: "package-lock.json" },
-    pnpm: { install: ["pnpm", "install", "--frozen-lockfile"], run: (s) => ["pnpm", "run", s], exec: (b, a) => ["pnpm", "exec", b, ...a], lockfile: "pnpm-lock.yaml" },
-    yarn: { install: ["yarn", "install", berry ? "--immutable" : "--frozen-lockfile"], run: (s) => ["yarn", "run", s], exec: (b, a) => ["yarn", "run", b, ...a], lockfile: "yarn.lock" },
-    bun: { install: ["bun", "install", "--frozen-lockfile"], run: (s) => ["bun", "run", s], exec: (b, a) => ["bun", "x", b, ...a], lockfile: existsSync(path.join(root, "bun.lockb")) && !existsSync(path.join(root, "bun.lock")) ? "bun.lockb" : "bun.lock" },
+    npm: { install: ["npm", "ci"], audit: ["npm", "audit", "--json"], run: (s) => ["npm", "run", s], exec: (b, a) => ["npm", "exec", "--", b, ...a], lockfile: "package-lock.json" },
+    pnpm: { install: ["pnpm", "install", "--frozen-lockfile"], audit: ["pnpm", "audit", "--audit-level", "high", "--json"], run: (s) => ["pnpm", "run", s], exec: (b, a) => ["pnpm", "exec", b, ...a], lockfile: "pnpm-lock.yaml" },
+    yarn: { install: ["yarn", "install", berry ? "--immutable" : "--frozen-lockfile"], audit: berry ? ["yarn", "npm", "audit", "--all", "--recursive", "--json"] : ["yarn", "audit", "--json"], run: (s) => ["yarn", "run", s], exec: (b, a) => ["yarn", "run", b, ...a], lockfile: "yarn.lock" },
+    bun: { install: ["bun", "install", "--frozen-lockfile"], audit: ["bun", "audit", "--json"], run: (s) => ["bun", "run", s], exec: (b, a) => ["bun", "x", b, ...a], lockfile: existsSync(path.join(root, "bun.lockb")) && !existsSync(path.join(root, "bun.lock")) ? "bun.lockb" : "bun.lock" },
   };
   const entry = table[name];
   if (!entry) throw new Error(`package-manager: ${name} is not npm, pnpm, yarn or bun`);
@@ -114,8 +118,8 @@ function main(argv) {
     if (verb === "command") {
       const pm = packageManager();
       const [what, first, ...more] = rest;
-      const line = what === "install" ? pm.install : what === "run" && first ? pm.run(first) : what === "exec" && first ? pm.exec(first, more) : null;
-      if (!line) throw new Error("package-manager: command install | run <script> | exec <bin> [args…]");
+      const line = what === "install" ? pm.install : what === "audit" ? pm.audit : what === "run" && first ? pm.run(first) : what === "exec" && first ? pm.exec(first, more) : null;
+      if (!line) throw new Error("package-manager: command install | audit | run <script> | exec <bin> [args…]");
       return console.log(line.join(" "));
     }
     if (verb === "setup") {
@@ -130,7 +134,7 @@ function main(argv) {
       if (process.env.GITHUB_ENV) appendFileSync(process.env.GITHUB_ENV, `DEVOS_PACKAGE_MANAGER=${plan.name}\nCOREPACK_ENABLE_DOWNLOAD_PROMPT=0\n`);
       return console.log(`package manager: ${plan.name}${plan.version ? ` ${plan.version}` : " (Node's own)"} (${plan.from})`);
     }
-    throw new Error("package-manager: name | setup | command install | command run <script> | command exec <bin> [args…] | lockfile");
+    throw new Error("package-manager: name | setup | command install | command audit | command run <script> | command exec <bin> [args…] | lockfile");
   } catch (error) {
     console.error(error.message);
     process.exit(1);

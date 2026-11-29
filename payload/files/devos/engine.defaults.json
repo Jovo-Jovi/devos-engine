@@ -283,7 +283,7 @@
     "note": "devos-supervisor.yml + scripts/devos/supervisor.mjs: notices stopped or stalled work, explains it with fixed rules (Claude, read-only, only when none fits), fixes what is safe (re-run, resume, continue, recover a rescue branch, start the next task) at most max_auto_per_key times per cause, and turns everything else into an issue, a proposal (/devos approve <id>) or setup steps. Never merges, pushes to main or handles a secret. Off: variable DEVOS_SUPERVISOR=off."
   },
   "guards": {
-    "$comment": "PR-73: the folders the code guards read. devos adopt adds a project's own as source_roots_extra in devos/project.json.",
+    "$comment": "PR-73: the folders the code guards read. devos adopt adds a project's own as source_roots_extra in devos/project.json. PR-113: audit_waivers in devos/project.json, the owner's only, lists the advisories the dependency gate and the readiness audit leave out: [{ \"id\": \"GHSA-…\", \"decision\": \"…\" }].",
     "source_roots": ["src"],
     "design": {
       "allowed_hosts": []

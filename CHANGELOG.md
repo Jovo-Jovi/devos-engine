@@ -76,6 +76,11 @@ the release.
   the lockfile (or `package.json` `packageManager`, else npm), `devos init` keeps pnpm for its own stacks, and
   `devos upgrade` writes it once for an older project. Its version is your `packageManager` field's, or the engine's
   pin. The agents may run each manager's scripts, and Cursor refuses a dependency added with another manager.
+- **Every package manager's audit gates a dependency change (PR-113).** The dependency gate and the launch task's
+  readiness audit run your project's own audit (`npm audit`, `pnpm audit`, `yarn audit`, `yarn npm audit`,
+  `bun audit`) instead of pnpm's, and read each one's report the same way: a high or critical advisory fails. You
+  waive one in `devos/project.json` `guards.audit_waivers`, with its id and your recorded decision, whatever the
+  manager.
 
 ## 1.13.18 — 2026-11-26
 

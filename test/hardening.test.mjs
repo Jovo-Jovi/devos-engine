@@ -317,7 +317,7 @@ test("hardening.test.mjs (h) no workflow puts an expression inside a script's te
     assert.equal(text.split("\n          enable-cache: false\n").length - 1, 1, file);
   }
   const deps = read(path.join(payload, "scripts", "guards", "deps.mjs"));
-  assert.ok(deps.indexOf('process.env.DEVOS_GUARDS_NO_AUDIT === "1"') < deps.indexOf("const report = audit();"));
+  assert.ok(deps.indexOf('process.env.DEVOS_GUARDS_NO_AUDIT === "1"') < deps.indexOf("const report = audit({ cfg });"));
   assert.ok(existsSync(path.join(payload, "scripts", "guards", "secrets.mjs")));
 });
 

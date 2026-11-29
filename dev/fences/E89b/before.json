@@ -1,0 +1,15 @@
+{
+  "CHANGELOG.md": "e458c741163d7d22e91fa6b281f27cc511a9a0a57206df439d89b3385c989440",
+  "payload/files/devos/engine.defaults.json": "ee884817d96d02eee53889ace6206594d06bd89a157b9eec2c7f2fe834438845",
+  "payload/files/devos/prompts/reviewer.md": "2d79b97eb113768c782e786ab63ceff4a29e424d4e261bdb018a62e43d57447e",
+  "payload/files/docs/method/AUTOMATION.md": "107e1a6378da5c87749311f9a553a08f3292bd6234005fa1f33bf7877a0a092f",
+  "payload/files/docs/method/PRECEDENTS.md": "46adcba852b740c123a63649d54097ae73ad384257d08b4dee053ac5003262ad",
+  "payload/files/docs/method/READINESS.md": "74aee410869e443f4f1c4cb8bb19ad19911e994180a6b78dbe7dced64930cc0c",
+  "payload/files/scripts/devos/package-manager.mjs": "7d6f201ffa30181fea13334c1e74bf103b85dad34e97d48c35fa669d07b5ef12",
+  "payload/files/scripts/devos/readiness.mjs": "824f7c7ca3ec088ef2529387974d540797899d3df3f9379319683c56e32be14c",
+  "payload/files/scripts/guards/deps.mjs": "52e2a79845e52d05caa75f93f7d312d02a3906a475d48c73b736ab54edbd8d2c",
+  "payload/manifest.json": "aeb09c5f77dc09c7b8ea13db11c297867e5051762f88f74e9efc0f71c693c996",
+  "test/deps-gate.test.mjs": "dfc1702e7d982cf5f1838379b853421b1345cdea477d5690a9c733b1ce665199",
+  "test/hardening.test.mjs": "57b41a41c0070bff199e753af0585a7ae01d96939eec863a6e165b590c1fb7e1",
+  "test/package-manager.test.mjs": "4238829d41c8720f66aec461d3b276ea46a46eb439e06850ed0ba10ec09f2ff3"
+}
