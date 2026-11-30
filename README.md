@@ -43,7 +43,7 @@ task is then built from a written fence, checked, reviewed, and merged by you.
   <img alt="The DEV_OS Engine at the centre sends the work through each step in turn: brief, blueprint, fence, builder, guards, CI and review, and you approve the merge" src="docs/assets/devos-flow.svg" width="900">
 </p>
 
-Version `1.14.0-rc.1`. The engine is under PolyForm Shield 1.0.0 and the files it installs into your project under MIT
+Version `1.14.0`. The engine is under PolyForm Shield 1.0.0 and the files it installs into your project under MIT
 (see [Licence](#licence)).
 
 ## Contents
@@ -342,7 +342,7 @@ DEV_OS opens a pull request with every engine file that changed; merge it, and t
 file you edited yourself is listed as a conflict and never overwritten. Your code, your documents,
 `devos/project.json` and `devos/prices.json` are never touched.
 
-**Release candidates** (`1.14.0-rc.1`, a GitHub prerelease) are for trying the next version on a test project:
+**Release candidates** (`X.Y.Z-rc.N`, a GitHub prerelease) are for trying the next version on a test project:
 check out the candidate's tag in the engine folder, then run `devos upgrade --pre` in the project. A plain
 `devos upgrade` and the project page never take one, so a project for real work stays on releases. A project on a
 candidate takes the release with a plain `devos upgrade`.

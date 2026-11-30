@@ -2,10 +2,10 @@
 
 The notable changes of each DEV_OS Engine release. Versions follow [Semantic Versioning](https://semver.org/).
 
-## 1.14.0-rc.1 — Unreleased
+## 1.14.0 — 2026-11-30
 
-The first release candidate of 1.14.0, for test projects only (D-E19). A project for real work stays on 1.13.18 until
-the release.
+Everything below, in one release after 1.13.18. Run `git pull` in the engine folder, then `devos upgrade` in a
+project's folder; its pull request lists every file that changes.
 
 - **Release candidates for test projects.** `devos upgrade --pre` takes a release candidate (`X.Y.Z-rc.N`, a GitHub
   prerelease). A plain `devos upgrade` and the project page refuse one, so a project for real work never takes it by

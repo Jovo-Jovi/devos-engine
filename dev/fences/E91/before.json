@@ -1,0 +1,9 @@
+{
+  "CHANGELOG.md": "9a87cfa29150488e5fd35581e20641273a4c792e0f7e7b6734f29d2957fbb7bc",
+  "README.md": "7ff703a63b6fe5dffc53a33e7b1513dc6809b62c6ad3ccf76e2b73fcc6a21c1c",
+  "dev/DECISIONS.md": "77f92fbd0a3c129a8423fa3eaaa11f2c66b353a1bea71e2e7361a096fbbfd6ee",
+  "package.json": "38441d2b0383a38f0f198944f25b087b3c1f7c0b712ec8ee7e2a6f68cc301bbf",
+  "payload/manifest.json": "8d31fe739c8dab1558b43c7facc040dbc17571b30521e5070d75147ac33ff32c",
+  "test/cheaper-reviews.test.mjs": "3041ee7f88d25cbf9afaed846f0fc10da8b2da46deb47970d23cbf0b0da37120",
+  "test/version.test.mjs": "e055b4ae2eb3dd05a2d126935464c930d6a029cf0461c8b36cbb6114e5113f59"
+}
