@@ -89,6 +89,10 @@ the release.
   which otherwise holds every pull request into main for a check nothing reports any more; and on this computer
   DEV_OS's branches, `.devos/` and its copy of the project for adoption. `devos remove --plan --json` shows what a run
   would do and changes nothing, and `--yes` answers its questions yes, never for your services' keys.
+- **Remove DEV_OS from a project's page.** At its foot, the page shows what removing DEV_OS does and asks for the
+  repository's name, typed, before it opens the pull request (the documents too, if you tick it). Once you merge it,
+  **Bring this folder up to date** shows what DEV_OS left on this computer and on GitHub, and the name typed again
+  clears it; your services' keys stay. Each step reads the plan again and refuses one that changed.
 - **Every package manager's audit gates a dependency change (PR-113).** The dependency gate and the launch task's
   readiness audit run your project's own audit (`npm audit`, `pnpm audit`, `yarn audit`, `yarn npm audit`,
   `bun audit`) instead of pnpm's, and read each one's report the same way: a high or critical advisory fails. You

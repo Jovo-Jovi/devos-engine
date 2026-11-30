@@ -315,7 +315,7 @@ Showcase (hero media, rich motion and depth).
   what to do when something goes wrong.
 
 <details>
-<summary><b>A project's page: upgrade and connect</b></summary>
+<summary><b>A project's page: upgrade, connect and remove</b></summary>
 
 - **Open it.** Start DEV_OS and choose **Current project**: pick a project from your projects folder, choose its
   folder, or paste its GitHub address (your gh account must own or administer it). Opening a project changes nothing.
@@ -327,6 +327,10 @@ Showcase (hero media, rich motion and depth).
   records your answer, and `DEVOS_REPORTING` turns on. A link run then asks the Control Tower, and its operator approves
   once. **Ask the Control Tower now** asks again.
 - **A new contract version** shows on the page: read it and press **Accept by pull request**.
+- **Remove DEV_OS** at the foot of the page runs `devos remove` in two steps, each after you type the repository's
+  name: a pull request that takes DEV_OS's files out and pauses the cycle (the documents too, if you tick it); then,
+  after you merge it and press **Bring this folder up to date**, **Clear DEV_OS from GitHub** deletes what it left on
+  this computer and on GitHub. Your services' keys stay; `devos remove` in a terminal asks about them.
 
 </details>
 
