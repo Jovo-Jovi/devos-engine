@@ -1,0 +1,7 @@
+{
+  "CHANGELOG.md": "491406c159c8b8fcdebd648eedf09c6c1a17ad9c02dde8e6e08db39d46529d15",
+  "README.md": "0eff113228ab1df6d10211a37d99961f4d455b5f3556782329ed454e240fa309",
+  "bin/devos.mjs": "f182b7268c0ac0c1f72424510ce1037eb24296e306bd4f3a997f06b224aeb4e2",
+  "lib/remove.mjs": "cc40fd390276b509bebb03c3fa940f37d4ce541b5af0207843123fc356224acc",
+  "test/remove.test.mjs": "da3983e28e2d07b3eb0fc5876718673c17bac5cb9e44c7f1c340ea679eadda03"
+}

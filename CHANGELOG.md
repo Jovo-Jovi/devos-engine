@@ -76,6 +76,19 @@ the release.
   the lockfile (or `package.json` `packageManager`, else npm), `devos init` keeps pnpm for its own stacks, and
   `devos upgrade` writes it once for an older project. Its version is your `packageManager` field's, or the engine's
   pin. The agents may run each manager's scripts, and Cursor refuses a dependency added with another manager.
+- **`devos remove` takes the whole of DEV_OS out of a project.** Any project, installed or adopted, at any engine version:
+  - its pull request removes `devos/` and `devos.config.json` with every file DEV_OS wrote. Without an engine lock it
+    removes each file at DEV_OS's own paths, listed first;
+  - it cuts DEV_OS's section out of `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` and `SETUP.md`, and its block out of
+    `.gitignore` and `.gitattributes`, so they are as they were before the adoption;
+  - it puts back the files the adoption set aside in `docs/before-adopt/`, where they were;
+  - it keeps the documents DEV_OS wrote for the project, with `docs/method/` that they cite: `--with-documents`
+    removes them too. A DEV_OS file you edited is still kept and listed.
+
+  After the merge, the second run also deletes DEV_OS's `devos/*` and `task/*` branches and the ruleset `devos-main`,
+  which otherwise holds every pull request into main for a check nothing reports any more; and on this computer
+  DEV_OS's branches, `.devos/` and its copy of the project for adoption. `devos remove --plan --json` shows what a run
+  would do and changes nothing, and `--yes` answers its questions yes, never for your services' keys.
 - **Every package manager's audit gates a dependency change (PR-113).** The dependency gate and the launch task's
   readiness audit run your project's own audit (`npm audit`, `pnpm audit`, `yarn audit`, `yarn npm audit`,
   `bun audit`) instead of pnpm's, and read each one's report the same way: a high or critical advisory fails. You

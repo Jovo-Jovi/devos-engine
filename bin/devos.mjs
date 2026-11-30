@@ -50,7 +50,7 @@ devos agents import <file>
 devos agents check <id>
 devos install [folder] --key <KEY>
 devos upgrade [--local] [--pre]
-devos remove [folder] [--local]
+devos remove [folder] [--local] [--with-documents] [--plan --json] [--yes]
 devos init [--local] [--continue] [folder]
 devos init --plan <file> [folder]
 devos init --help
