@@ -2,6 +2,17 @@
 
 The notable changes of each DEV_OS Engine release. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.14.1 — 2026-12-01
+
+Run `git pull` in the engine folder, then `devos upgrade` in a project's folder. A change request opened on 1.14.0 is
+planned when you comment `/devos intake` on its issue.
+
+- **Change requests, `/devos intake` and `/devos revise` run again (PR-114).** On 1.14.0 GitHub refused
+  `devos-intake.yml` before any job ran (`Invalid workflow file`): its `revise` job, which calls the planners'
+  workflow, granted less than that workflow's `intake` job asks for, and GitHub checks every job of a called workflow,
+  even one that does not run. `revise` now grants the same four reads; the planners still only read.
+- A test checks every call of a workflow, so a caller that grants too little fails the suite.
+
 ## 1.14.0 — 2026-11-30
 
 Everything below, in one release after 1.13.18. Run `git pull` in the engine folder, then `devos upgrade` in a

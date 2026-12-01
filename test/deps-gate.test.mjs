@@ -281,7 +281,7 @@ test("deps-gate.test.mjs (g) an npm project is audited with npm, any lockfile's 
   // The method, the manual, the readiness checklist, the reviewer's prompt and the changelog say so.
   const read = (rel) => readFileSync(path.join(root, rel), "utf8");
   assert.equal(read("payload/files/docs/method/PRECEDENTS.md").includes("| PR-113 | **Every package manager's audit gates a dependency change, and only the owner waives an advisory.** Amends PR-85, PR-88 and PR-112."), true);
-  assert.equal(read("payload/files/docs/method/PRECEDENTS.md").includes("**Live maximum: PR-113.**"), true);
+  assert.ok(Number(read("payload/files/docs/method/PRECEDENTS.md").match(/\*\*Live maximum: PR-(\d+)\.\*\*/)?.[1]) >= 113);
   assert.equal(read("payload/files/docs/method/AUTOMATION.md").includes("**Audit waivers (PR-113).** `guards.audit_waivers` in `devos/project.json`"), true);
   assert.equal(read("payload/files/docs/method/READINESS.md").includes("- **[tool] audit.** The project's own package manager's audit finds no high or critical advisory (PR-85, PR-113)"), true);
   assert.equal(read("payload/files/devos/prompts/reviewer.md").includes("Only the owner waives an advisory\n   (`guards.audit_waivers` in `devos/project.json`, PR-113)"), true);

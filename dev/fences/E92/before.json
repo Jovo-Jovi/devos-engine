@@ -1,0 +1,11 @@
+{
+  "CHANGELOG.md": "e11448a5c23cbb5cacb26131783eab0bff6ae7d9c24e53d05470aa8dc9b6b116",
+  "README.md": "5a2e7ba8da7b58e4516171bae09c7bfd47584a0f018c72db196c555cbee88f86",
+  "package.json": "07b2d77bff4da33b6878a93156f6b4d5f5a9e16768b6f51b7d8e003eadc5a358",
+  "payload/files/docs/method/PRECEDENTS.md": "c07dee7692cd782071f3c92480f26d72608284f670404e5a0459cc5ae28fde6a",
+  "payload/files/dot-github/workflows/devos-intake.yml": "e653521a145e4614b5bacdab38dd56db9f33491ac3a6a1fbf3e55b8977054d96",
+  "payload/manifest.json": "bdb269f79c27c64a13c5570fa93911762b129b7fffd4d683c91b8c2cf7f8a692",
+  "test/cheaper-reviews.test.mjs": "09d817338920296f3610bd4a722cf4ba4b9a200171bc3c6d79238ddb995b45e2",
+  "test/deps-gate.test.mjs": "eb9d1be95cf833aabf2f440f9c9dd7530076f2b57eec82b1329ed47901dcdb4b",
+  "test/version.test.mjs": "eb0e84e73baf63c6bc2d4581f387d4adb9e3351991cdb080073ec502ddae10f6"
+}

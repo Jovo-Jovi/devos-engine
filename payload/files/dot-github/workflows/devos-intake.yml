@@ -582,8 +582,14 @@ jobs:
     needs: [revise-prep, revise-resolve]
     # PR-92: not in the cycle's concurrency group (a job waiting there is cancelled by the next cycle run, silently). A
     # cycle run that moves the branch meanwhile makes publish reject the fence, and the PR is told.
+    # PR-114: GitHub checks every job of the called workflow against this grant, its intake job too, though its `if`
+    # skips it here, and refuses the whole file on any job that asks for more. The revise job still asks only
+    # contents: read, and its token is that.
     permissions:
       contents: read
+      issues: read
+      pull-requests: read
+      actions: read
     uses: ./.github/workflows/devos-intake-planner.yml
     with:
       stage: revise
