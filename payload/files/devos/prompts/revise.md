@@ -19,7 +19,8 @@ tell the human to file it as a change request issue instead.
    (`devos/skills/INDEX.md`) when the revision changes the layers the task touches, and the `- Paths:`
    line when it changes the files (`guard:scope`, PR-58), and the `- Dependencies:` line when it changes the packages
    the task may add (`guard:deps`, PR-85). Run `node scripts/devos/fence-check.mjs
-   docs/fences/{{TASK}}.md` and fix every finding until it prints OK.
+   docs/fences/{{TASK}}.md`, fix its findings and run it again: three runs at most (PR-115). A finding still there
+   after the third is named in your answer, never chased further.
    Choose the pool id from this list by the task's kind, risk and size (any id not listed falls back to the default):
    {{BUILDER_POOL}}
 3. Change nothing else. One plain command per Bash call. Your final answer is the structured object.

@@ -124,8 +124,8 @@ Work in this order.
    folder the task may change, each in backticks (T01's are the scaffold's: `*` for the files at the root, and its
    folders such as `src/**`, `public/**` and the test folders). `guard:scope` fails a change outside them; the report,
    `docs/SESSION_CONTEXT.md`, `docs/DEVELOPMENT_JOURNAL.md` and a lockfile beside a listed manifest are always
-   allowed. Before you finish, run `node scripts/devos/fence-check.mjs docs/fences/T01.md` and fix every finding
-   (PR-58).
+   allowed. Before you finish, run `node scripts/devos/fence-check.mjs docs/fences/T01.md`, fix its findings and run it
+   again: three runs at most (PR-58, PR-115). A finding still there after the third is named in your answer.
    Every fence also carries `- Dependencies: \`<package>\` · …`, or `- Dependencies: none`: every package the task may
    add to a manifest (`guard:deps`, PR-85). T01 creates the manifest, so its line names the packages it adds beyond
    the stack's `create` commands, such as the logger.

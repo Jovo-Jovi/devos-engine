@@ -10,6 +10,9 @@
 # parks it.
 # E87b (PR-110): also the supervisor's and the doctor's second opinions (stages supervisor and doctor), in their own job.
 # Each run's usage line also goes on the run's summary page.
+# E93 (PR-115): every run goes through the builder's watchdog (agent-watchdog.sh). It stops a run in which nothing has
+# changed (output, files, CPU) for DEVOS_IDLE_STOP minutes (15 here), and one that has used its stage's budget, below its
+# job's limit: a review 90 minutes, a second opinion 20, a plan or a revision 75. What it stopped is named in the log.
 #   bash scripts/devos/plan-agent.sh <stage> <prompt> <schema> <out.json> <effort> <max-turns> [prompt after a switch]
 # <out.json> is the agent output contract (agent-result.mjs): "structured_output" ({…} or null), "agent" and "tool",
 # "provider", "model", "result", "usage", "limited" and "not_before", whatever the tool. <out>-run.env records the
@@ -62,10 +65,18 @@ if [ "$stage" = reviewer ]; then
 elif [ "$devos_t_answer" = schema ]; then
   progress_kind=running
 fi
+# The watchdog keeps the run's last action beside its output; the progress line shows it.
+action_file="$(dirname "$raw")/builder-last-action"
+case "$stage" in
+  reviewer) plan_budget=90 ;;
+  supervisor|doctor) plan_budget=20 ;;
+  *) plan_budget=75 ;;
+esac
+plan_idle="${DEVOS_IDLE_STOP:-15}"
 watcher=""
 watch_start() {
   DEVOS_PROGRESS_STAGE="$stage" DEVOS_PROGRESS_TOOL="$tool" DEVOS_PROGRESS_MODEL="$1" DEVOS_PROGRESS_EFFORT="$effort" \
-    bash scripts/devos/progress.sh watch "$progress_kind" "$progress_file" &
+    bash scripts/devos/progress.sh watch "$progress_kind" "$progress_file" "$action_file" &
   watcher=$!
 }
 # E86 (PR-106): a stop that reaches the watcher while it is still starting can be lost, and the run then waited on it
@@ -102,6 +113,7 @@ args_for() {
 
 first=1
 tries=0
+T0=$(date +%s)
 ran_model="$model"
 code=""
 used=""
@@ -123,17 +135,22 @@ for slot in $(devos_slots "$tool" $models); do
   args_for "$run_model" "$p" || exit 1
   # PR-87: a temporary server error (a 5xx, a dropped connection, "retriable") runs again in place, three times at most.
   while :; do
+    rm -f "$action_file"
     watch_start "$run_model"
     devos_use "$tool" "$acc"
     # PR-71: the prompt on standard input for a tool that reads it, never on the command line; the others get a line
     # that names the file. E85 (PR-101): Claude Code's review keeps its documentation lookups (its reviewer command line).
-    if [ -n "$devos_t_stdin" ]; then
-      "${ARGS[@]}" < "$p" > "$raw" 2> "$err"
-    else
-      "${ARGS[@]}" > "$raw" 2> "$err"
-    fi
+    # E93 (PR-115): under the watchdog, with what is left of the stage's budget; its own lines go to <out>-watchdog.log.
+    left=$(( plan_budget - ($(date +%s) - T0) / 60 )); [ "$left" -ge 1 ] || left=1
+    stdin=/dev/null; [ -n "$devos_t_stdin" ] && stdin="$p"
+    DEVOS_STDIN="$stdin" DEVOS_AGENT_TOOL="$tool" DEVOS_PROGRESS_STAGE="$stage" DEVOS_PROGRESS_EFFORT="$effort" \
+      DEVOS_USAGE_STAGE="" DEVOS_WATCHDOG_REPORT="" DEVOS_IDLE_STOP="$plan_idle" \
+      bash scripts/devos/agent-watchdog.sh "$left" 10 "$raw" "$err" -- "${ARGS[@]}" > "$base-watchdog.log"
     code=$?; cmd="${ARGS[0]}"
     watch_stop
+    case "$code" in
+      124|125|126) devos_note "$stage: $(grep -E '^devos-(watchdog|stall|stuck):' "$err" | tail -n 1 | cut -c1-300)" ;;
+    esac
     node scripts/devos/usage.mjs record --stage "$stage" --command "$cmd" --model "$run_model" --out "$raw" --code "$code" --summary || true
     if [ "$code" != "0" ] && pause=$(devos_server_wait "$tries") && devos_server_error "$raw" "$err" "$code"; then
       tries=$(( tries + 1 ))

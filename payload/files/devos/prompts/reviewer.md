@@ -165,8 +165,9 @@ publish job takes only your review file and fences, and main's rules decide.
      under `### Stage k — <title>` blocks, each one concern, each leaving the tree green, each naming
      the Done-when ids it proves; the last stage runs every Done-when. Never lower the effort to save
      time: split instead. Before the fence is final, run
-     `node scripts/devos/fence-check.mjs docs/fences/<task>.md` and fix every finding until it says OK (PR-58); then, where you have it,
-     run the `fence-auditor` agent and fix every BLOCKER and DEFECT it reports.
+     `node scripts/devos/fence-check.mjs docs/fences/<task>.md`, fix its findings and run it again: three runs at most
+     (PR-58, PR-115). A finding still there after the third is named in the review, never chased further. Then, where
+     you have it, run the `fence-auditor` agent once and fix every BLOCKER and DEFECT it reports; do not run it again.
    - **A fence is a specification, not the code.** Write what to build, the exact paths, names and
      interfaces, the rules that apply, and Done-when commands with their expected results. Give code
      only where an exact text is the requirement (a policy expression, a header value), never whole

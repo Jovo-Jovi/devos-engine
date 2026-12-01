@@ -1,0 +1,22 @@
+{
+  "CHANGELOG.md": "f2aa57bc657c9414cb2c5fc6b3b63ab9ecf3036209ed729d9e26684eb4271a53",
+  "README.md": "f46bad661aa39dc89b6a88cb9d89a77f415a6c0642cca6363d1a069259d27db3",
+  "package.json": "159cfb04f495ab2bc7f155e6e900aa5685b65047a322c16d04e094776affaefe",
+  "payload/files/devos/prompts/blueprint.md": "55ac7ea4be0e1c179c8cc81745ab3a4293dafe4d66e1e56bb43529e9e4866dc6",
+  "payload/files/devos/prompts/intake.md": "1e4f4fec7362fd41188f27ce2a7a32ce6bc292738bf2bd2e5dbea9793921515b",
+  "payload/files/devos/prompts/method.md": "375510dcc13363428bba14b43be1864981c4b88d52640d986031d8e846532425",
+  "payload/files/devos/prompts/reviewer.md": "b7fb9c4813c3a152d1d1d8e1875aa704bd4119a315800d045376724685aedfd5",
+  "payload/files/devos/prompts/revise.md": "7fd0b81de5a586abc559108cde15c3adf807cef2b9bb1bbc53fd3858fd8e7151",
+  "payload/files/docs/method/AUTOMATION.md": "5480acbe1d0f963551f8d3469af30e98314bd3aaf83c65ae476617b31730b05a",
+  "payload/files/docs/method/PRECEDENTS.md": "f1039c99776eac225613de85ef43b6865b92a2dc718032da15e2099a716b6cdb",
+  "payload/files/dot-claude/skills/devos-fence-writing/SKILL.md": "d021ce8ae743f0a95919ac004d53d21e24688dc57682601a6a922327471927c3",
+  "payload/files/scripts/devos/agent-watchdog.sh": "26f3eb60d1e5be2d231aba06aa498247eba99f9e2938843522988bb673b12380",
+  "payload/files/scripts/devos/evidence.mjs": "cbba5ea2cda7600ecc21229982b6a9774314dae82357f112b9ec208b1a461b45",
+  "payload/files/scripts/devos/plan-agent.sh": "3879610b07c2826144a0a724259cf12b59f755b7c6a8bbe2ec3616c235fdf0e3",
+  "payload/files/scripts/devos/progress.sh": "48b02c8f28bbbc57b60617f11c03e705a126d0e06c070923b3df366ee3b454d7",
+  "payload/files/scripts/devos/review-mode.mjs": "27e2cbddb051ef57da6e3dcea72b03c116523ee0906587f2613033ede8eeb55b",
+  "payload/files/scripts/devos/supervisor.mjs": "a974e505b861088b881d50cb0e0affb9ff2c79ed9924658a7f2860814f32c619",
+  "payload/manifest.json": "e520539ec1aa2bbc2202d51ddf6d12a07ae8c85ce0f395d4a3a8101e62797c62",
+  "test/time-limits.test.mjs": "b422970ed692998878d1064423823f8765f81267cea886a2026c6d5029e2b841",
+  "test/version.test.mjs": "3b6794c4dc55260ff7ffe3987c57310dc3e384df37b106aebb838d90b24042d3"
+}

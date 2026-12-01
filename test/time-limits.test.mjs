@@ -176,7 +176,9 @@ test("time-limits.test.mjs (d) the supervisor resumes a run GitHub stopped at it
     assert.deepEqual(classify(106), []);
     assert.deepEqual(classify(107).map((i) => [i.key, i.review_only]), [["T26:a1:time-limit", true]]);
     assert.deepEqual(classify(108).map((i) => [i.key, i.review_only]), [["T27:a1:time-limit", false]]);
-    assert.deepEqual(classify(109).map((i) => [i.key, i.action, i.review_only, i.step]), [["T28:a1:review-job", "redispatch", true, "Reviewer (the review job's run, in the agent output contract)"]]);
+    assert.deepEqual(classify(109).map((i) => [i.key, i.action, i.review_only, i.step]), [["T28:a1:review-rerun", "redispatch", true, "Reviewer (the review job's run, in the agent output contract)"]]);
+    // E93 (PR-115): a review that gave no review runs again once per attempt.
+    assert.equal(classify(109)[0].max, 1);
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     rmSync(bin, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

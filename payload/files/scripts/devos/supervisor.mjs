@@ -90,6 +90,9 @@ function collect() {
     created: r.created_at, updated: r.updated_at, url: r.html_url,
   }));
   const active = runs.filter((r) => ["queued", "in_progress", "waiting", "requested", "pending"].includes(r.status));
+  // E93 (PR-115): a change request or a revision being planned holds the next task back: its plan may change that task.
+  const intakeJson = api(`repos/${REPO}/actions/workflows/devos-intake.yml/runs?per_page=10`) || { workflow_runs: [] };
+  const planning = (intakeJson.workflow_runs || []).filter((r) => ["queued", "in_progress", "waiting", "requested", "pending"].includes(r.status)).map((r) => r.id);
   const prsJson = api(`repos/${REPO}/pulls?state=open&per_page=50`) || [];
   const prs = (Array.isArray(prsJson) ? prsJson : []).map((p) => ({
     number: p.number, head: p.head.ref, title: p.title, labels: p.labels.map((l) => l.name), updated: p.updated_at,
@@ -107,7 +110,7 @@ function collect() {
     at: new Date().toISOString(), repo: REPO, requests,
     event: { name: process.env.EVENT_NAME || "", workflow: (process.env.WF_PATH || "").split("/").pop().replace(/\.ya?ml$/, "") || process.env.WF_NAME || "", run: process.env.WF_RUN_ID || "", conclusion: process.env.WF_CONCLUSION || "" },
     next_task: next ? { task: next.task, name: next.name, phase: next.phase } : null,
-    runs, active: active.map((r) => r.id), task_prs: taskPrs, intake_prs: intakePrs.map((p) => p.number), rescues,
+    runs, active: active.map((r) => r.id), planning, task_prs: taskPrs, intake_prs: intakePrs.map((p) => p.number), rescues,
     // PR-91: a unit's acceptance pull request waits for your merge; nothing is idle meanwhile.
     acceptance_prs: prs.filter((p) => p.labels.includes("devos:acceptance")).map((p) => p.number),
     unit_complete: unitComplete,
@@ -206,10 +209,10 @@ function timeLimit(runId) {
       : limit > 0 && ran >= limit - 1;
     if (hit) {
       const saved = (j.steps || []).some((st) => /^(Commit and push the builder's work|Push the builder's work)/.test(st.name || "") && st.conclusion === "success");
-      return { hit: true, saved };
+      return { hit: true, saved, job: j.name };
     }
   }
-  return { hit: false, saved: false };
+  return { hit: false, saved: false, job: "" };
 }
 const stoppedRun = (conclusion, runId) => conclusion === "failure" || (conclusion === "cancelled" && timeLimit(runId).hit);
 
@@ -239,6 +242,10 @@ const ENV_RE = /ECONNRESET|ETIMEDOUT|EAI_AGAIN|Could not resolve host|50[234] (B
 const GITHUB_5XX_RE = /\bHTTP 5\d\d\b|gh-retry: GitHub answered|push: GitHub answered with a server error/;
 // E85e (PR-104): the checks stop at install because the package manager they use finds no lockfile: set-up, not code.
 const LOCKFILE_RE = /ERR_PNPM_NO_LOCKFILE|can only install with an existing package-lock\.json|The lockfile would have been created by this install, which is explicitly forbidden/;
+// E93 (PR-115): run-checks.mjs's summary names a required check whose script package.json does not have (MISSING), and
+// the checks that failed (FAIL). An adopted project's checks stay red until a task adds them (PR-100): set-up, no AI.
+const CHECK_LINE_RE = /\b(MISSING|FAIL)\s{2,}(guards|typecheck|lint|test|build|e2e)\b/g;
+const checkLines = (tail, status) => [...new Set([...String(tail).matchAll(CHECK_LINE_RE)].filter((m) => m[1] === status).map((m) => m[2]))];
 
 const FONTS_RE = /Google Fonts download failed|could not download the Google Fonts|next\/font\/google queries|fonts\.(googleapis|gstatic)\.com|Failed to fetch .*Google Fonts/i;
 
@@ -270,6 +277,11 @@ function detect(facts) {
       add({ ...base, key: `main:ci:${run}`, action: "report",
         cause: `the checks on main stop at install: the package manager they use finds no lockfile in the repository (${f.tail.match(LOCKFILE_RE)[0]}). This is set-up, not code`,
         owner_steps: "- If an open task adds the lockfile, its merge makes main green: nothing to do.\n- Otherwise commit the lockfile of the package manager the checks use (`stack.package_manager` in devos/project.json; npm: package-lock.json, pnpm: pnpm-lock.yaml, yarn: yarn.lock, bun: bun.lock), on a branch with a pull request." });
+    } else if (facts.event.workflow === "ci" && !outside && checkLines(f.tail, "MISSING").length) {
+      const missing = checkLines(f.tail, "MISSING"), failing = checkLines(f.tail, "FAIL");
+      add({ ...base, key: `main:ci:${run}`, action: "report",
+        cause: `the checks on main need ${missing.length === 1 ? "a script" : "scripts"} package.json does not have (${missing.join(", ")})${failing.length ? `, and ${failing.join(", ")} ${failing.length === 1 ? "fails" : "fail"}` : ""}. An adopted project's checks stay red until a task adds them (PR-100). This is set-up, not a run to diagnose`,
+        owner_steps: "- If an open task or plan adds them, its merge makes main green: nothing to do.\n- Otherwise ask for them with a change request (the Dev OS change request form): the scripts the checks need, and the fixes that make them pass." });
     } else if (facts.event.workflow === "ci") {
       add({ ...base, key: `main:ci:${run}`, cause: outside ? `the checks on main failed on an outside service (${FONTS_RE.test(f.tail) ? "the Google Fonts download" : "the network"}), not on the code` : "", action: outside ? "rerun-failed" : "ask-opinion" });
     } else {
@@ -288,6 +300,12 @@ function detect(facts) {
     if (r.conclusion === "cancelled") {
       // Only a run stopped at its time limit gets here (stoppedRun). Its attempt runs again, from the branch.
       const limit = timeLimit(r.id);
+      // E93 (PR-115): a review stopped at its limit runs again once per attempt, as a review the review job did not give.
+      if (/^review\b/.test(limit.job)) {
+        add({ ...base, key: `${task}:a${attempt}:review-rerun`, max: 1, review_only: true, action: "redispatch",
+          cause: `GitHub stopped the review at its time limit, in "${f.step || f.job || "?"}"; the builder's work is on the branch, so only the checks and the review run again, once` });
+        continue;
+      }
       add({ ...base, key: `${task}:a${attempt}:time-limit`, review_only: base.review_only || limit.saved, action: "redispatch",
         cause: `GitHub stopped the run at its time limit, in "${f.step || f.job || "?"}"${limit.saved ? "; the builder's work is on the branch, so only the checks and the review run again" : ""}` });
       continue;
@@ -302,7 +320,9 @@ function detect(facts) {
       add({ ...base, key: `${task}:a${attempt}:push-conflict`, cause: "main changed during the run and the push conflicted", action: rescue ? "recover-rescue" : "redispatch", rescue });
     } else if (/the review job ended .* the review runs again \(review only\)/.test(f.tail)) {
       // E85 (PR-101): publish pushed the builder's work and stopped, as the review job gave no review of it.
-      add({ ...base, key: `${task}:a${attempt}:review-job`, review_only: true, action: "redispatch", cause: "the review job ended with no review of this attempt; the builder's work is on the branch, so only the checks and the review run again" });
+      // E93 (PR-115): once per attempt, whatever stopped it (a stuck or over-budget reviewer, a time limit); a second stop
+      // waits for you (devos:needs-you).
+      add({ ...base, key: `${task}:a${attempt}:review-rerun`, max: 1, review_only: true, action: "redispatch", cause: "the review job ended with no review of this attempt; the builder's work is on the branch, so only the checks and the review run again, once" });
     } else if (GITHUB_5XX_RE.test(f.tail)) {
       // E85e (PR-104): a GitHub server error that outlasted publish's retries. The failed jobs run again; the review job
       // succeeded, and its artifact stays with the run, so no AI runs again.
@@ -372,6 +392,7 @@ function detect(facts) {
   // PR-100: red checks on main do not hold the next task back: a task is how main gets fixed (an adopted project's
   // checks stay red until its first task, T01, adds what they need).
   if (!busy && !waitingForOwner && !inc.some((i) => i.kind !== "main-failure") && facts.next_task && facts.intake_prs.length === 0 &&
+      (facts.planning ?? []).length === 0 &&
       (!lastRun || minutesSince(lastRun.updated) > S.idle_minutes) &&
       !facts.task_prs.some((p) => p.head === `task/${facts.next_task.task}`)) {
     add({ kind: "idle", task: facts.next_task.task, attempt: 1, key: `${facts.next_task.task}:idle`,
@@ -651,7 +672,7 @@ if (cmd === "scan") {
       report(issue, i, { done: false, pending: { kind: "continue", pr: i.pr, text: continueText(`Approved by the owner from the Dev OS supervisor, ${i.id}`) }, note: `proposed a continuation of PR #${i.pr}` });
       continue;
     }
-    if (seen >= S.max_auto_per_key) {
+    if (seen >= (i.max ?? S.max_auto_per_key)) {
       report(issue, i, { done: false, escalate: true, note: `the same fix ("${i.action}") already ran ${seen} time(s) for this; I stopped, a person needs to look` });
       if (i.pr && !DRY) gh(["api", `repos/${REPO}/issues/${i.pr}/labels`, "-f", "labels[]=devos:needs-you"], { allowFail: true });
       continue;
@@ -671,7 +692,7 @@ if (cmd === "scan") {
   const r = api(`repos/${REPO}/actions/runs/${runId}`);
   const facts = { event: { workflow, conclusion: r.conclusion, run: String(runId) }, active: [], task_prs: [], intake_prs: [], rescues: [], next_task: null,
     runs: workflow === "devos-cycle" ? [{ id: r.id, title: r.display_title, status: r.status, conclusion: r.conclusion, created: r.created_at, updated: r.updated_at, url: r.html_url }] : [] };
-  for (const i of detect(facts)) console.log(JSON.stringify({ kind: i.kind, task: i.task, attempt: i.attempt, step: i.step, key: i.key, cause: i.cause, action: i.action, rescue: i.rescue || null, review_only: Boolean(i.review_only), ...(i.owner_steps ? { owner_steps: i.owner_steps } : {}) }));
+  for (const i of detect(facts)) console.log(JSON.stringify({ kind: i.kind, task: i.task, attempt: i.attempt, step: i.step, key: i.key, cause: i.cause, action: i.action, rescue: i.rescue || null, review_only: Boolean(i.review_only), ...(i.max ? { max: i.max } : {}), ...(i.owner_steps ? { owner_steps: i.owner_steps } : {}) }));
 } else if (cmd === "approve") {
   const body = opt("body"); const m = body.match(/^\/devos (approve|reject) ([A-Za-z0-9-]{1,80})(\s|$)/);
   if (!m) process.exit(0);

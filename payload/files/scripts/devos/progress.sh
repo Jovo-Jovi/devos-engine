@@ -4,10 +4,11 @@
 #
 #   progress.sh line <minutes> <what>          <stage> · <tool> <model> · effort <label> · <minutes> min · <what>
 #   progress.sh label <tool> <model> <effort>  the effort as the line shows it (builder-model.mjs effortLabel)
-#   progress.sh watch review|answer|running [file]
+#   progress.sh watch review|answer|running [file] [last-action file]
 #                                              a line every DEVOS_PROGRESS_EVERY seconds (60) until it is stopped:
 #                                              review: "review file <K> KB" or "no review file yet"; answer: "answer
-#                                              written" or "no answer yet"; running: "running"
+#                                              written" or "no answer yet"; running: "running"; then, when the
+#                                              last-action file holds one, " · last action: <it>" (E93, PR-115)
 # Env: DEVOS_PROGRESS_STAGE, DEVOS_PROGRESS_TOOL, DEVOS_PROGRESS_MODEL, DEVOS_PROGRESS_EFFORT; DEVOS_PROGRESS_UNIT (the
 # seconds in a minute, 60; tests shrink it). The watchdog prints the builder's line itself (agent-watchdog.sh); plan-agent.sh
 # and the second opinions' steps start `watch` beside their agent and stop it with kill, then wait.
@@ -41,7 +42,7 @@ what() {  # kind file
   esac
 }
 
-watch() {  # kind [file]
+watch() {  # kind [file] [last-action file]
   local every=${DEVOS_PROGRESS_EVERY:-60} unit=${DEVOS_PROGRESS_UNIT:-60} t0
   s=""
   t0=$(date +%s)
@@ -50,7 +51,9 @@ watch() {  # kind [file]
   while :; do
     sleep "$every" & s=$!
     wait "$s"; s=""
-    line "$(( ($(date +%s) - t0) / unit ))" "$(what "${1:-running}" "${2:-}")"
+    # E93 (PR-115): the run's last action, which the watchdog keeps, so a run that works shows apart from one that loops.
+    act=""; [ -n "${3:-}" ] && act=$(head -c 160 "$3" 2>/dev/null | tr -d '`\r\n')
+    line "$(( ($(date +%s) - t0) / unit ))" "$(what "${1:-running}" "${2:-}")${act:+ · last action: $act}"
   done
 }
 

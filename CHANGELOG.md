@@ -2,6 +2,26 @@
 
 The notable changes of each DEV_OS Engine release. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.14.2 — 2026-12-01
+
+Run `git pull` in the engine folder, then `devos upgrade` in a project's folder.
+
+- **No agent run loops or waits until its job's time limit (PR-115).** Every review, plan, revision and second
+  opinion now runs under the builder's watchdog. A run with no output, no file change and no CPU for 15 minutes is
+  stopped, and so is one that has used its stage's budget (a review 90 minutes, a second opinion 20, a plan or a
+  revision 75), below the job's limit. The stop is named in the log, and the minute line names the run's last action.
+- **A review runs again once, not three times (PR-115).** A review that ended with no review of its attempt (a stuck
+  or over-budget reviewer, a time limit) runs again once per attempt, then waits for you (`devos:needs-you`).
+- **A builder halt gets a light review (PR-115).** When the builder halted and changed nothing but its report, the
+  review is light: it reads the report and reissues the fence. The report's `STATUS: HALT` alone never makes a review
+  light.
+- **The supervisor waits for a plan (PR-115).** Its idle rule no longer starts the next task while a change request or
+  a revision is being planned, and a red `main` whose checks need scripts `package.json` lacks is reported with no
+  second opinion.
+- **No prompt repeats a check without a limit (PR-115).** `fence-check.mjs` runs three times at most and the
+  `fence-auditor` once; what is left is named, never chased. A planner that meets a question only you can answer asks
+  it then, before reading on.
+
 ## 1.14.1 — 2026-12-01
 
 Run `git pull` in the engine folder, then `devos upgrade` in a project's folder. A change request opened on 1.14.0 is

@@ -58,10 +58,11 @@ through `docs/method/READINESS.md` with the ASVS at the project's level (PR-88).
 ## 4. Check it before it is final
 
 1. Write the fence.
-2. Run `node scripts/devos/fence-check.mjs docs/fences/Tnn.md` and fix every finding until it prints
-   OK: the title, the builder line, the layers, the paths, Done when, Do NOT and the stages (PR-58).
-3. Run the `fence-auditor` agent on it; fix every BLOCKER and DEFECT it reports and run it again
-   until none is left.
+2. Run `node scripts/devos/fence-check.mjs docs/fences/Tnn.md`, fix its findings and run it again: three runs at
+   most. It checks the title, the builder line, the layers, the paths, Done when, Do NOT and the stages (PR-58). A
+   finding still there after the third is named where the fence goes (the verdict's `Owner attention`, or your
+   answer), never chased further (PR-115).
+3. Run the `fence-auditor` agent on it once; fix every BLOCKER and DEFECT it reports. Do not run it again (PR-115).
 4. Only then give its path in `Next prompt:`.
 
 ## 5. Reviewing with help

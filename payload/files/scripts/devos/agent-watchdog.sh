@@ -34,6 +34,7 @@
 set -u
 budget=$1; stall=$2; out=$3; err=$4; shift 4
 tick=${DEVOS_WATCHDOG_TICK:-20}; unit=${DEVOS_WATCHDOG_UNIT:-60}   # tests shrink these
+case "$tick" in ''|*[!0-9]*|0) tick=1 ;; esac
 idle_stop=${DEVOS_IDLE_STOP:-30}; report_every=${DEVOS_REPORT_EVERY:-60}; cpu_active=${DEVOS_CPU_ACTIVE:-5}
 last_file="$(dirname "$out")/builder-last-action"
 report=${DEVOS_WATCHDOG_REPORT:-}
@@ -62,7 +63,12 @@ strip=()
 for name in DEVOS_PROGRESS_TOKEN GH_TOKEN GITHUB_TOKEN DEVOS_PAT DEVOS_MEDIA_XAI_KEY VERCEL_TOKEN VERCEL_AUTOMATION_BYPASS_SECRET DEVOS_KEY_1 DEVOS_KEY_2 DEVOS_ALT_1 DEVOS_ALT_2 $slots; do
   strip+=(-u "$name")
 done
-env "${strip[@]}" setsid "$@" < "${DEVOS_STDIN:-/dev/null}" > "$out" 2> "$err" &
+# E93 (PR-115): a shell with no setsid runs the command in its own process instead of its own session.
+if command -v setsid >/dev/null 2>&1; then
+  env "${strip[@]}" setsid "$@" < "${DEVOS_STDIN:-/dev/null}" > "$out" 2> "$err" &
+else
+  env "${strip[@]}" "$@" < "${DEVOS_STDIN:-/dev/null}" > "$out" 2> "$err" &
+fi
 pid=$!
 printf '%s\n' "$pid" > "$pidfile"
 trap 'stop; exit 143' TERM
@@ -70,7 +76,7 @@ trap 'stop; exit 130' INT
 trap 'stop; exit 129' HUP
 start=$(date +%s); last_change=$start; last_sig=""; last_report=$start; last_cpu=0
 
-stop() { kill -TERM -- "-$pid" 2>/dev/null; sleep 5; kill -KILL -- "-$pid" 2>/dev/null; wait "$pid" 2>/dev/null; }
+stop() { kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null; sleep 5; kill -KILL -- "-$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; }
 files() { git status --porcelain 2>/dev/null | wc -l | tr -d ' '; }
 # CPU seconds used so far by every process of the run's session (the CLI and what it started).
 cpu() { ps -s "$pid" -o times= 2>/dev/null | awk '{s+=$1} END{print s+0}'; }
@@ -131,7 +137,9 @@ finish() {  # code final-text
 
 say 0 "$(files)" 0
 while kill -0 "$pid" 2>/dev/null; do
-  sleep "$tick"
+  # E93 (PR-115): the wait ends as soon as the command does, so a run that has ended is not held for the rest of a tick.
+  waited=0
+  while [ "$waited" -lt "$tick" ] && kill -0 "$pid" 2>/dev/null; do sleep 1; waited=$(( waited + 1 )); done
   now=$(date +%s)
   sig="$(git status --porcelain 2>/dev/null | md5sum)|$(git diff 2>/dev/null | md5sum)|$(stat -c %s "$out" "$err" 2>/dev/null | tr '\n' ' ')"
   if [ "$sig" != "$last_sig" ]; then last_sig=$sig; last_change=$now; fi
@@ -143,7 +151,7 @@ while kill -0 "$pid" 2>/dev/null; do
     say $(( (now - start) / unit )) "$(files)" "$idle"; last_report=$now
   fi
   if [ $(( now - start )) -ge $(( budget * unit )) ]; then
-    echo "devos-watchdog: stopped after the ${budget}-minute builder budget" >> "$err"
+    echo "devos-watchdog: stopped after the ${budget}-minute ${DEVOS_PROGRESS_STAGE:-${DEVOS_USAGE_STAGE:-builder}} budget" >> "$err"
     stop; finish 124 "⏱️ **time slice used up while working** — the work is saved on the branch; the next slice continues it"
   fi
   # A lost connection that is still the CLI's last word, with nothing changing: restartable.
