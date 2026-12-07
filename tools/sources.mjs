@@ -400,6 +400,7 @@ export const LOCAL = {
     ".github/workflows/devos-intake-planner.yml": "E86b",
     ".github/workflows/devos-second-opinion.yml": "E87b",
     "scripts/devos/package-manager.mjs": "E89",
+    "scripts/devos/regression.mjs": "E96",
   },
   removed: {
     ".cursor/rules/10-security-data.mdc": "E03",

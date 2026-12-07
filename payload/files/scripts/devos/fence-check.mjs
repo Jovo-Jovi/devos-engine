@@ -72,6 +72,37 @@ export function launchLine(fenceText) {
   return { found: true, none: false, paths, errors };
 }
 
+/**
+ * A bug fix's `- Regression:` line (PR-118): the command that runs only the new test, and the test files, which must
+ * fail on the base and pass on the fixed tree: `- Regression: \`<command>\` · tests \`<path>\` · \`<path>\``, or
+ * `- Regression: none — <reason>` when no automated test can show the defect; { found, none, reason, command, tests, errors }.
+ */
+export function regressionLine(fenceText) {
+  const line = String(fenceText ?? "").split(/\r?\n/).find((row) => /^- Regression:/.test(row));
+  const empty = { found: false, none: false, reason: "", command: "", tests: [], errors: [] };
+  if (line === undefined) return empty;
+  const value = line.slice("- Regression:".length).trim();
+  const none = /^none\b\s*(?:[—–:-]\s*)?(.*)$/i.exec(value);
+  if (none) {
+    const reason = none[1].trim();
+    return { ...empty, found: true, none: true, reason, errors: reason.split(/\s+/).filter(Boolean).length < 3 ? ["says `none` without its reason: `- Regression: none — <why no automated test can show the defect>`"] : [] };
+  }
+  const parts = /^`([^`]*)`\s*·\s*tests\s+(.*)$/.exec(value);
+  if (!parts) return { ...empty, found: true, errors: ["is not `- Regression: `<command>` · tests `<path>` · …` or `- Regression: none — <reason>`"] };
+  const command = parts[1].trim();
+  const tests = backticked(parts[2]);
+  const errors = [];
+  if (command === "") errors.push("names no command");
+  if (parts[2].replace(/`[^`]*`/g, "").replace(/[·,\s]/g, "") !== "") errors.push("lists its tests outside backticks: `tests `<path>` · `<path>``");
+  if (tests.length === 0) errors.push("names no test file");
+  for (const test of tests) {
+    if (test.startsWith("/") || test.includes("\\") || /(^|\/)\.\.(\/|$)/.test(test)) errors.push(`test \`${test}\` must be relative to the repository root, without ..`);
+    else if (/[*?[\]{}]/.test(test) || test.endsWith("/")) errors.push(`test \`${test}\` must be one file, not a glob or a folder`);
+  }
+  for (const test of new Set(tests.filter((test, i) => tests.indexOf(test) !== i))) errors.push(`test \`${test}\` is named twice`);
+  return { found: true, none: false, reason: "", command, tests, errors };
+}
+
 /** The packages the fence's `- Dependencies:` line names (PR-85): [] for `none` and for no line at all. */
 export function fenceDependencies(text) {
   const line = dependencyLine(text);
@@ -207,6 +238,11 @@ export function checkFence(text, file) {
 
   // PR-88: the launch task names the main pages its readiness checks visit, or `none`.
   for (const error of launchLine(head).errors) findings.push(`the \`- Launch:\` line ${error} (PR-88)`);
+
+  // PR-118: a bug fix names the test that proves it, inside its Paths, or `none` with the reason.
+  const regression = regressionLine(head);
+  for (const error of regression.errors) findings.push(`the \`- Regression:\` line ${error} (PR-118)`);
+  if (paths) for (const test of regression.tests) if (!inScope(test, paths, task)) findings.push(`the \`- Regression:\` test \`${test}\` is outside the \`- Paths:\` line (PR-118)`);
 
   if (!hasPart(text, "Done when")) findings.push("no Done when section");
   if (!hasPart(text, "Do NOT")) findings.push("no Do NOT section");

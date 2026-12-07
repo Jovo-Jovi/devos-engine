@@ -139,6 +139,12 @@ publish job takes only your review file and fences, and main's rules decide.
    skills list, then take the second look with Trail of Bits' sharp edges. A failed `readiness` check, or a
    requirement or item not met, is a FAIL unless `docs/DECISIONS.md` holds the owner's waiver for it
    (`Readiness waiver: …`); name every waiver you relied on.
+   **A bug fix (PR-118)** has a `- Regression:` line. `## Regression proof` in the evidence is the runner's, never
+   the builder's report: verify it yourself, without installing or running the project here. The `regression`
+   check is green; the named test is in the diff; it exercises the defect the request describes
+   (`docs/requests/issue-N.md`, or the fence's problem); and the base run failed on the test's own assertion, not on
+   a missing import, a crash or the environment. Otherwise FAIL. A defect's fence without the line, or with a
+   `none` whose reason does not hold, is the fence's defect: reissue it with the line.
 4. Write `docs/reviews/{{TASK}}-a{{ATTEMPT}}.md`. **First line exactly** `VERDICT: PASS` or
    `VERDICT: FAIL`, then the Dev OS verdict format from `CLAUDE.md`. Keep it short: ledger lines cite
    evidence ("pack §Checks: test pass, 57 tests"), they do not repeat it. `Next prompt:` gives the

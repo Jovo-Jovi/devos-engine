@@ -54,7 +54,7 @@ import { cpSync, existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, rm
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parsePhases, isMethodRow, matchesAny } from "./lib.mjs";
-import { headOf, fenceMedia } from "./fence-check.mjs";
+import { headOf, fenceMedia, regressionLine } from "./fence-check.mjs";
 
 export const TRUSTED = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
 export const MAX_FILE = 50 * 1024 * 1024;
@@ -746,6 +746,9 @@ export async function requiredFor({ root, cfg, fenceText, results }) {
   }
   if (/^- Screens:/m.test(headOf(fenceText))) { required.add("ui-evidence"); required.add("a11y"); }
   if (/^- Launch:/m.test(fenceText)) required.add("readiness");
+  // PR-118: a bug fix's `- Regression:` line (not `none`) requires its proof; a malformed line is required and red.
+  const regression = regressionLine(headOf(fenceText));
+  if (regression.found && !regression.none) required.add("regression");
   for (const r of results) if (r.required === true && typeof r.name === "string") required.add(r.name);
   return [...required];
 }
