@@ -259,7 +259,7 @@ function project(line) {
   return dir;
 }
 
-test("regression.test.mjs (j) the work job's step: the report, the required check, and N/A without the line", { skip: POSIX }, () => {
+test("regression.test.mjs (j) the work job's step: the report, the required check, and N/A without the line in the fence's head", { skip: POSIX }, () => {
   const tmp = mkdtempSync(path.join(tmpdir(), "devos-regression-tmp-"));
   const run = (dir) => spawnSync(process.execPath, [SCRIPT, "--task", "T07", "--base", "main"], { cwd: dir, encoding: "utf8", env: { ...process.env, ...GIT_ENV, DEVOS_ROOT: dir, RUNNER_TEMP: tmp } });
   const dir = project(LINE);
@@ -284,6 +284,12 @@ test("regression.test.mjs (j) the work job's step: the report, the required chec
     const na = run(dir);
     assert.equal(na.status, 0, na.stderr);
     assert.match(na.stdout, /^regression: N\/A \(no - Regression: line\)$/m);
+    assert.equal(readFileSync(path.join(dir, ".devos", "ci-results.json"), "utf8"), before);
+    // A `- Regression:` bullet below the head (in the fence's prompt) is not the line, as for fence-check and publish.
+    writeFileSync(path.join(dir, "docs", "fences", "T07.md"), "## T07 — Fix add\n\n- Paths: `src/**`\n\n### Prompt\n\n- Regression: the menu no longer opens\n\n### Done when\n- D1\n\n### Do NOT\n- x\n");
+    const lower = run(dir);
+    assert.equal(lower.status, 0, lower.stderr);
+    assert.match(lower.stdout, /^regression: N\/A \(no - Regression: line\)$/m);
     assert.equal(readFileSync(path.join(dir, ".devos", "ci-results.json"), "utf8"), before);
   } finally {
     rmSync(dir, { recursive: true, force: true });
