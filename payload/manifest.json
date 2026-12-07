@@ -320,13 +320,13 @@
     {
       "path": "devos/prompts/blueprint.md",
       "stored": "devos/prompts/blueprint.md",
-      "sha256": "a7bedd85fe3695407675e7d369283d6605c106a74016912c42f4537860a92b87",
+      "sha256": "004b6846b07809c880fd78c3fbe4a2c2cfff153cc0950becbf08d39cbe5c0d7a",
       "owner": "engine"
     },
     {
       "path": "devos/prompts/builder.md",
       "stored": "devos/prompts/builder.md",
-      "sha256": "6e88f34795e6bd80b1c16cbcec4e544149dbf702024f36d7cabf64015139f260",
+      "sha256": "ae06ad6bfbc4a5fdb04985c8dabfef18af93f2848ae792af7614caf50591a0e1",
       "owner": "engine"
     },
     {
@@ -338,7 +338,7 @@
     {
       "path": "devos/prompts/intake.md",
       "stored": "devos/prompts/intake.md",
-      "sha256": "7a0c3f921907e86005e3fc973e038af028329685fded0935249081d0a1ea3887",
+      "sha256": "56916d3beeb488477873e4bce7578dc74b95139478050c27a8e3dac0159db21a",
       "owner": "engine"
     },
     {
@@ -350,7 +350,7 @@
     {
       "path": "devos/prompts/reviewer.md",
       "stored": "devos/prompts/reviewer.md",
-      "sha256": "c0680dc862ce9ed38f40c416083844b7740588d185cfb1bf6957f5d7573b147f",
+      "sha256": "5d6743740969af24567df4616a694edeb56aadde50da8ef51860c0b453529a13",
       "owner": "engine"
     },
     {
@@ -1724,7 +1724,7 @@
     {
       "path": "docs/method/AUTOMATION.md",
       "stored": "docs/method/AUTOMATION.md",
-      "sha256": "6d245f606907a5f48355a5bf31957321bb53a63d1da1a318a4e622bb643c9790",
+      "sha256": "b70adeb004dbe44b27246b1949f269dd264dbe069ab5d3d9a7050e610f08c5e9",
       "owner": "engine"
     },
     {
@@ -1748,7 +1748,7 @@
     {
       "path": "docs/method/PRECEDENTS.md",
       "stored": "docs/method/PRECEDENTS.md",
-      "sha256": "cec2b05fd0c30058ba258cac903b0934039f271170476ead6582cfaa25481621",
+      "sha256": "4b720172d5247c34a519a415cebfb5b5b85c1995facdbcc6685530516ba6f00b",
       "owner": "engine"
     },
     {

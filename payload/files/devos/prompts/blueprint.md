@@ -25,7 +25,8 @@ feature the brief asks for under **Later**, built only when the developer asks f
 the product ready for production: a security review, error tracking and logging, backups when data is stored, and
 the speed of the main pages.
 **Small tasks, short phases.** Plan the smallest sequence of tasks that each leave the product working. A task is
-one reviewable change a builder finishes in one run, or in two to four stages (`devos-fence-writing` §1: about 6
+one reviewable change a builder finishes in one run, or in two to four stages (`devos-fence-writing` §1, in
+`.claude/skills/devos-fence-writing/SKILL.md`: about 6
 steps, 12 files, 2 concerns and 12 Done-when items per run); split anything bigger into more tasks. A phase is a
 slice the developer can use when it ends. With `scope` `mvp`, the core flow fits in about 12 tasks after T01; a plan
 that needs more says in `docs/SCOPE.md` why each extra task is needed. The task that completes the core flow adds
