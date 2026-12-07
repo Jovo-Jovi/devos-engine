@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 import { chmodSync, existsSync, lstatSync, mkdirSync, readFileSync, readlinkSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { LOCKFILES, regressionLine } from "./fence-check.mjs";
+import { LOCKFILES, headOf, regressionLine } from "./fence-check.mjs";
 import { P, ROOT, config } from "./lib.mjs";
 
 const posix = process.platform !== "win32";
@@ -264,7 +264,8 @@ async function main() {
   }
   const cfg = config();
   const fence = P(`docs/fences/${task}.md`);
-  const line = regressionLine(existsSync(fence) ? readFileSync(fence, "utf8") : "");
+  // The fence's head only, as fence-check.mjs and publish read it: a `- Regression:` bullet in its prompt is not it.
+  const line = regressionLine(headOf(existsSync(fence) ? readFileSync(fence, "utf8") : ""));
   const base = arg("base", `origin/${process.env.DEVOS_BASE || cfg.base_branch || "main"}`);
   const minutes = Number(cfg.check_timeout_minutes) > 0 ? Math.min(Number(cfg.check_timeout_minutes), 24 * 60) : 30;
   for (const f of [".devos/regression.json", ".devos/regression.md"]) rmSync(P(f), { force: true });
