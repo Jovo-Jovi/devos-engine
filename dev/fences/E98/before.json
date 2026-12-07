@@ -1,0 +1,13 @@
+{
+  "CHANGELOG.md": "076ad05844abcfe4fe2eae5fee42191acc4ec05158165aeddfd1706a54fafa0a",
+  "README.md": "3ac926059a2ea4c96d9496268151dd9ece6a08568a12e808a424d51092baae55",
+  "package.json": "0c1c544e0c24faaa66b82943452eb9434ef3372c9f14f84138180e632aec179c",
+  "payload/files/devos/prompts/reviewer.md": "5d6743740969af24567df4616a694edeb56aadde50da8ef51860c0b453529a13",
+  "payload/files/devos/prompts/revise.md": "92b428b23688bf27f0e08e6cd3d68ac399d769a0fa8fefaa2de6465458ca6464",
+  "payload/files/docs/method/AUTOMATION.md": "591c8f56aa38ec362e609d1ba419dea9ef40ff5d08c2c1db6ee50c1b95e460bb",
+  "payload/files/docs/method/PRECEDENTS.md": "48ffc0005947314ba2a5cce3561b7de0af0cec3ce48153a97dc24ad6074eea94",
+  "payload/files/scripts/guards/scope.mjs": "d9ba77bce0bb7e07a923e5b426c86a246a1486f77daa8f8935ab7dea2fafa881",
+  "payload/manifest.json": "756cba8845f769093ef0fab228211a5166c7000aaace621534f6c867197b31cf",
+  "test/guards-structure.test.mjs": "2eb3a282e497ad26145b546d28e8d682e9e69e15959a3f34654f39443f4ff4f2",
+  "test/version.test.mjs": "7642d42c3abe9f720ef9f1ab77fa5650369fa52fc8daac149250ccff41a3b647"
+}
