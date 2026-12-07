@@ -19,7 +19,8 @@ test("engine-ci.test.mjs workflow shape", () => {
     "workflow_dispatch:",
     // Every push and pull request runs the Linux tests only; a manual run adds Windows (E21: Windows minutes count double).
     `os: \${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}`,
-    "timeout-minutes: 25",
+    // E91c: the Windows run of 794 tests reached the old 25-minute limit (2026-12-07).
+    "timeout-minutes: 45",
     'node --test --test-concurrency=4 "test/*.test.mjs"',
     "node tools/build-manifest.mjs --check",
     "node tools/find-specifics.mjs --check",

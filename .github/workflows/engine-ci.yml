@@ -22,7 +22,8 @@ jobs:
   test:
     name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 25
+    # E91c: Windows ran 794 tests in about 25 minutes (2026-12-07); 45 leaves room. Linux takes about 4.
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
