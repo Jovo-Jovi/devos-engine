@@ -133,9 +133,10 @@ jobs:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       # PR-91: the open unit. Its tasks' progress and fences are on its branch until your merge; main's code reads them.
       - name: The open unit (PR-91)
         id: unit
@@ -432,9 +433,10 @@ jobs:
           ref: ${{ github.sha }}
           path: trusted
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       # E85e (PR-104): main's stand-in for gh, first on PATH for the later steps: a GitHub server error (HTTP 5xx, a
       # dropped connection) is tried again, 3 times; a 4xx never is. Publish's push retries the same way (publish-verify).
       - name: Retry GitHub's server errors
@@ -444,7 +446,7 @@ jobs:
       - name: The work job's bundle and evidence
         if: needs.resolve.outputs.accept != 'true'
         continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: devos-${{ needs.resolve.outputs.task }}-a${{ needs.resolve.outputs.attempt }}-work
           path: ${{ github.workspace }}/work-out
@@ -679,7 +681,7 @@ jobs:
       - name: The screenshots, for the review
         if: steps.bs.outputs.state == 'ok' && steps.rp.outputs.reuse != 'true'
         continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: devos-${{ needs.resolve.outputs.task }}-a${{ needs.resolve.outputs.attempt }}-screens
           path: ${{ github.workspace }}/screens
@@ -707,7 +709,7 @@ jobs:
       - name: The review job's review
         if: steps.bs.outputs.state == 'ok' && steps.rp.outputs.reuse != 'true'
         continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: devos-${{ needs.resolve.outputs.task }}-a${{ needs.resolve.outputs.attempt }}-review
           path: ${{ github.workspace }}/review-out
@@ -1035,7 +1037,7 @@ jobs:
         id: record
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: devos-${{ needs.resolve.outputs.task }}-a${{ needs.resolve.outputs.attempt }}
           path: |
@@ -1099,7 +1101,7 @@ jobs:
       - name: The journal of the publish job
         if: needs.resolve.outputs.done != 'true' && needs.publish.outputs.record_id != ''
         continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           artifact-ids: ${{ needs.publish.outputs.record_id }}
           merge-multiple: true

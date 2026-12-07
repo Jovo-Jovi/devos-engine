@@ -1,0 +1,23 @@
+{
+  ".github/workflows/engine-ci.yml": "20abf3293b08e4c7da50d6f0308400a1b0f3a5a71f2e5dd0e41d8f4602ac48c5",
+  "CHANGELOG.md": "7ca0436edf44493ac3636bdcb4688f651cc3a8bfde2ab72ebe77e3c1a4ee95e7",
+  "README.md": "6df902f19809e857657878162970d63df2828cea777e1a1f7cb9fd4fba514139",
+  "package.json": "e2b50055b7104366feb089cd5993131606c9abc2c5fcb80004cc62b2b065977c",
+  "payload/files/docs/method/AUTOMATION.md": "b70adeb004dbe44b27246b1949f269dd264dbe069ab5d3d9a7050e610f08c5e9",
+  "payload/files/docs/method/PRECEDENTS.md": "4b720172d5247c34a519a415cebfb5b5b85c1995facdbcc6685530516ba6f00b",
+  "payload/files/dot-github/workflows/ci.yml": "5ef7451b4cb521596662d3fc9ea6d2a0251694354c8ae950df61427446c533c3",
+  "payload/files/dot-github/workflows/devos-cycle.yml": "658393f77708e8e227f53bbba1295dec7e34cda465b40e15d20e96abca76a0ef",
+  "payload/files/dot-github/workflows/devos-deploy.yml": "ecbeb06f2ab57426833c356da2800d094d54073b0b4528c86b3a1d0e195bc604",
+  "payload/files/dot-github/workflows/devos-doctor.yml": "8b4b8d02be036ef77c9f9fd5765009b7e134d69e3222c5a504dacdb4f7e4b501",
+  "payload/files/dot-github/workflows/devos-intake-planner.yml": "d8b4629fff7491d1ad608b95f039f546d0e4ee723f47582397862fbc05782e5b",
+  "payload/files/dot-github/workflows/devos-intake.yml": "e45c8bcdb46aa528d93aaacff8bbfd5ef70e02c3446f80eb95d17a7b4cf40147",
+  "payload/files/dot-github/workflows/devos-review.yml": "5f3b3e7390fff26a96ed2df8959ba675bffcf165c39c28d445b200f2a0dcd121",
+  "payload/files/dot-github/workflows/devos-second-opinion.yml": "96f389991b44419357749ec72385c4ca1a503fc64e8c7ef09c395af4cf380a02",
+  "payload/files/dot-github/workflows/devos-setup.yml": "8154a97d58524f450094ab0055b9b2ffaa2190781e2b9ff904b618a78a4c1a41",
+  "payload/files/dot-github/workflows/devos-supervisor.yml": "947c00dca82822cd81da33ae7db49b47fba7b5a8da2032a852d5f86231cbe12a",
+  "payload/files/dot-github/workflows/devos-work.yml": "033b8e3eeb4e0c511f49482988be8d1743e59fba13d0a66a156d9c8ec96bdabf",
+  "payload/manifest.json": "149ea66f417c55d84e00298dd40a9b6bd4007aa17abff9669718ce6763411799",
+  "test/artifacts.test.mjs": "51b6761c8776d8e8fe1fd5058fb972bc5dde72000996b4a2e3f534a9c362e368",
+  "test/stack.test.mjs": "3f56b2ea417d75a0e7a7c2a9dbe45a2644f9eb1d2e3545ad13f461434d50b847",
+  "test/version.test.mjs": "1e69c15e73b2eb04f6ae310df5185a79be8b596c845c873c62a1b33a16168a43"
+}
