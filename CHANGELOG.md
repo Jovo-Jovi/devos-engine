@@ -2,6 +2,19 @@
 
 The notable changes of each DEV_OS Engine release. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.14.3 — 2026-12-07
+
+Run `git pull` in the engine folder, then `devos upgrade` in a project's folder.
+
+- **Every agent tool finds DEV_OS's own role skills (PR-116).** The builder, reviewer and planner prompts give the
+  file of each role skill they name, so Claude Code, Codex and Gemini read the UI composition, report and fence-size
+  rules that only Cursor found before.
+- **GitHub's own actions run at their Node 24 releases (PR-117).** setup-node 7.1.0, upload-artifact 7.0.2,
+  download-artifact 8.0.2 and setup-go 7.1.0, each by commit, so GitHub no longer warns that they target Node 20.
+  setup-node's automatic npm cache stays off (`package-manager-cache: false`): no workflow caches dependencies
+  (PR-94). A downloaded artifact that does not match its recorded digest now fails its step instead of warning. A
+  self-hosted runner needs version 2.327.1 or later; GitHub's hosted runners have it.
+
 ## 1.14.2 — 2026-12-01
 
 Run `git pull` in the engine folder, then `devos upgrade` in a project's folder.

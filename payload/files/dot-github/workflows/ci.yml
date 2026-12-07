@@ -23,9 +23,10 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       - name: The project's package manager, at its pin (PR-93, PR-112)
         run: node scripts/devos/package-manager.mjs setup
       - name: Stack toolchain (PR-48)
@@ -41,7 +42,7 @@ jobs:
 
       - name: Go (Go stacks, PR-48)
         if: steps.tc.outputs.toolchain == 'go'
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
           # PR-94: no cache: a cache one run saves, another restores (N3).
@@ -75,7 +76,7 @@ jobs:
         run: node scripts/devos/run-checks.mjs --strict
       # PR-67: the gate doctor reads ci-results.json and logs/ from this artifact; screenshots and *.env files stay out.
       - if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-evidence
           path: |

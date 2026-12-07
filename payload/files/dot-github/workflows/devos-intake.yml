@@ -137,9 +137,10 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       - name: The planner's tool, and the names of its secrets
         id: pt
         run: |
@@ -205,9 +206,10 @@ jobs:
           ref: ${{ github.sha }}
           path: trusted
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       - name: The request and where its plan goes, from main's code
         id: req
         working-directory: ${{ github.workspace }}/trusted
@@ -232,7 +234,7 @@ jobs:
           gh api "repos/$REPO/issues/$ISSUE/comments" -f body="Dev OS: nothing is planned: ${WHY:-the request could not be read}." >/dev/null
       - name: The planner's bundle and decision
         continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: devos-intake-${{ inputs.issue || github.event.issue.number }}-plan
           path: ${{ github.workspace }}/plan-out
@@ -566,9 +568,10 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       - name: The planner's tool, and the names of its secrets
         id: pt
         run: |
@@ -635,12 +638,13 @@ jobs:
           ref: ${{ github.sha }}
           path: trusted
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       - name: The planner's fence and decision
         continue-on-error: true
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: devos-revise-${{ github.event.issue.number }}-${{ github.run_attempt }}-plan
           path: ${{ github.workspace }}/plan-out
@@ -771,9 +775,10 @@ jobs:
           path: data
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       - name: Record the acceptance and tick the row
         id: a
         env:

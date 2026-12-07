@@ -1,5 +1,5 @@
 {
-  "engine_version": "1.14.2",
+  "engine_version": "1.14.3",
   "source": {
     "repo": "Jovo-Jovi/devos-control-tower",
     "commit": "a49ca6db268b98d6558077bf3e95b8ae759d91b3"
@@ -176,7 +176,7 @@
     {
       "path": ".github/workflows/ci.yml",
       "stored": "dot-github/workflows/ci.yml",
-      "sha256": "5ef7451b4cb521596662d3fc9ea6d2a0251694354c8ae950df61427446c533c3",
+      "sha256": "893ca52a01dc857f704f12c2d9f6bb36e36657e27971ece3135f15e90b2b55eb",
       "owner": "engine"
     },
     {
@@ -188,31 +188,31 @@
     {
       "path": ".github/workflows/devos-cycle.yml",
       "stored": "dot-github/workflows/devos-cycle.yml",
-      "sha256": "658393f77708e8e227f53bbba1295dec7e34cda465b40e15d20e96abca76a0ef",
+      "sha256": "a41e40b4fbf2c8ccf94e04f0aab84eef8f66a9e5d3c910c1f0143442c435a107",
       "owner": "engine"
     },
     {
       "path": ".github/workflows/devos-deploy.yml",
       "stored": "dot-github/workflows/devos-deploy.yml",
-      "sha256": "ecbeb06f2ab57426833c356da2800d094d54073b0b4528c86b3a1d0e195bc604",
+      "sha256": "7772d36776c41b911d1fbdd3e3747016054178b17d00e465d602096519230495",
       "owner": "engine"
     },
     {
       "path": ".github/workflows/devos-doctor.yml",
       "stored": "dot-github/workflows/devos-doctor.yml",
-      "sha256": "8b4b8d02be036ef77c9f9fd5765009b7e134d69e3222c5a504dacdb4f7e4b501",
+      "sha256": "7f036c6e9e79d3b348dd4a0364b164c296c62fa8443757600f4958c30940918f",
       "owner": "engine"
     },
     {
       "path": ".github/workflows/devos-intake-planner.yml",
       "stored": "dot-github/workflows/devos-intake-planner.yml",
-      "sha256": "d8b4629fff7491d1ad608b95f039f546d0e4ee723f47582397862fbc05782e5b",
+      "sha256": "ad4226e78b75023843422aaf66b617dd5d591283b592441faf1d70b7c6bf10f0",
       "owner": "engine"
     },
     {
       "path": ".github/workflows/devos-intake.yml",
       "stored": "dot-github/workflows/devos-intake.yml",
-      "sha256": "e45c8bcdb46aa528d93aaacff8bbfd5ef70e02c3446f80eb95d17a7b4cf40147",
+      "sha256": "c79c8105683b4a553919183ef850f48eea2dbcc77c1c566485b07428b7dbd4e2",
       "owner": "engine"
     },
     {
@@ -224,19 +224,19 @@
     {
       "path": ".github/workflows/devos-review.yml",
       "stored": "dot-github/workflows/devos-review.yml",
-      "sha256": "5f3b3e7390fff26a96ed2df8959ba675bffcf165c39c28d445b200f2a0dcd121",
+      "sha256": "1b236229023bc63b582b6a941d799a714e8728c37ccf6ef0b4e64855def1b869",
       "owner": "engine"
     },
     {
       "path": ".github/workflows/devos-second-opinion.yml",
       "stored": "dot-github/workflows/devos-second-opinion.yml",
-      "sha256": "96f389991b44419357749ec72385c4ca1a503fc64e8c7ef09c395af4cf380a02",
+      "sha256": "e35ceb03533314773479d8df22ee167ff3deaca721d8e1c39149dbb04bbce994",
       "owner": "engine"
     },
     {
       "path": ".github/workflows/devos-setup.yml",
       "stored": "dot-github/workflows/devos-setup.yml",
-      "sha256": "8154a97d58524f450094ab0055b9b2ffaa2190781e2b9ff904b618a78a4c1a41",
+      "sha256": "1b999abb0bb4e3f3b08dcccaaaf6869f24faec6c160219887dd2ee3ffe410c9a",
       "owner": "engine"
     },
     {
@@ -248,7 +248,7 @@
     {
       "path": ".github/workflows/devos-supervisor.yml",
       "stored": "dot-github/workflows/devos-supervisor.yml",
-      "sha256": "947c00dca82822cd81da33ae7db49b47fba7b5a8da2032a852d5f86231cbe12a",
+      "sha256": "5a5e1aad15d4765e786ca7265b9ebb3fee162d45758e7c167a2284d50f9bfe7b",
       "owner": "engine"
     },
     {
@@ -260,7 +260,7 @@
     {
       "path": ".github/workflows/devos-work.yml",
       "stored": "dot-github/workflows/devos-work.yml",
-      "sha256": "033b8e3eeb4e0c511f49482988be8d1743e59fba13d0a66a156d9c8ec96bdabf",
+      "sha256": "72c5da3814fd3a84901897e053da153b8a8163f2da29e7d58a362898dbd4b897",
       "owner": "engine"
     },
     {
@@ -1724,7 +1724,7 @@
     {
       "path": "docs/method/AUTOMATION.md",
       "stored": "docs/method/AUTOMATION.md",
-      "sha256": "b70adeb004dbe44b27246b1949f269dd264dbe069ab5d3d9a7050e610f08c5e9",
+      "sha256": "591c8f56aa38ec362e609d1ba419dea9ef40ff5d08c2c1db6ee50c1b95e460bb",
       "owner": "engine"
     },
     {
@@ -1748,7 +1748,7 @@
     {
       "path": "docs/method/PRECEDENTS.md",
       "stored": "docs/method/PRECEDENTS.md",
-      "sha256": "4b720172d5247c34a519a415cebfb5b5b85c1995facdbcc6685530516ba6f00b",
+      "sha256": "48ffc0005947314ba2a5cce3561b7de0af0cec3ce48153a97dc24ad6074eea94",
       "owner": "engine"
     },
     {

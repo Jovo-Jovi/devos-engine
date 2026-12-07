@@ -87,9 +87,10 @@ jobs:
           ref: main
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       # E85 (PR-101): the planner is the project's reviewer agent, on its own tool, in a job with no write token.
       - name: The planner's CLI, at its pin (PR-93)
         id: pt
@@ -210,7 +211,7 @@ jobs:
           if [ -f .devos/usage/pending.jsonl ]; then cp .devos/usage/pending.jsonl "$RUNNER_TEMP/planned/usage.jsonl"; fi
       - name: Hand the plan over
         if: always() && steps.pack.outcome == 'success'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: devos-intake-${{ inputs.issue }}-plan
           path: ${{ runner.temp }}/planned/
@@ -250,9 +251,10 @@ jobs:
             rm -rf -- "$p"
             if git cat-file -e "origin/main:$p" 2>/dev/null; then git archive origin/main -- "$p" | tar -x; fi
           done
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       # E85 (PR-101): the planner is the project's reviewer agent, on its own tool, in a job with no write token.
       - name: The planner's CLI, at its pin (PR-93)
         id: pt
@@ -313,7 +315,7 @@ jobs:
           if [ -f .devos/usage/pending.jsonl ]; then cp .devos/usage/pending.jsonl "$RUNNER_TEMP/planned/usage.jsonl"; fi
       - name: Hand the fence over
         if: always() && steps.pack.outcome == 'success'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: devos-revise-${{ github.event.issue.number }}-${{ github.run_attempt }}-plan
           path: ${{ runner.temp }}/planned/

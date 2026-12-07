@@ -99,9 +99,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
 
       # PR-93: each tool at the exact version main's devos.config.json pins (scripts/devos/pins.mjs); Cursor's agent
       # package by its version and the SHA-256 checked before it is unpacked.
@@ -133,7 +134,7 @@ jobs:
 
       - name: Go (Go stacks, PR-48)
         if: steps.tc.outputs.toolchain == 'go'
-        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5.6.0
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: stable
           # PR-94: no cache: a cache one run saves, another restores (N3).
@@ -484,7 +485,7 @@ jobs:
           echo "packed=true" >> "$GITHUB_OUTPUT"
       - name: Keep the work job's output
         if: always() && steps.pack.outcome == 'success'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: devos-${{ inputs.task }}-a${{ inputs.attempt }}-work
           path: ${{ runner.temp }}/devos-out/
@@ -496,7 +497,7 @@ jobs:
       - name: Keep the screenshots (PR-67)
         if: always()
         continue-on-error: true
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: devos-${{ inputs.task }}-a${{ inputs.attempt }}-screens
           path: .devos/screens/**/*.png

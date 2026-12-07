@@ -143,7 +143,8 @@ and its status are renewed (`unit.mjs open`: `refresh`). Merge the acceptance PR
 
 **What the two jobs keep apart (PR-90).** No job that holds a token or a secret restores a cache: the work job's code
 could have written it. No toolchain action keeps one either (`setup-go` and `setup-uv` with their cache off), and every
-action, GitHub's own included, is pinned by commit (PR-94). No workflow puts an input or a step's output inside a
+action, GitHub's own included, is pinned by commit (PR-94), GitHub's own at their Node 24 releases, and setup-node's
+automatic dependency cache is off (`package-manager-cache: false`, PR-117). No workflow puts an input or a step's output inside a
 script's text: it reaches the script through the environment (PR-94). The cycle holds no Vercel credential and makes no preview: the screenshots and the readiness
 checks use the work job's local build, and a preview of a task branch, if you want one, is Vercel's own Git
 integration's, with `main` off (`git.deploymentEnabled.main: false`) so that production stays `devos-deploy`'s, after
