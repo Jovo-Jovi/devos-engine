@@ -142,6 +142,13 @@ if (existsSync(P(".devos/media-report.md"))) {
   if (report.length > 0) out.push("## Generated media (PR-81)", "", ...report, "");
 }
 
+// The regression proof (PR-118): a bug fix's test fails on the base and passes on the fixed tree.
+if (existsSync(P(".devos/regression.md"))) {
+  const report = readFileSync(P(".devos/regression.md"), "utf8").split("\n").filter((line) => !line.startsWith("# "));
+  while (report.length && report[0].trim() === "") report.shift();
+  if (report.length > 0) out.push("## Regression proof (PR-118)", "", ...report);
+}
+
 // Production readiness (PR-88): the launch task's mechanical checks and its ASVS level.
 if (existsSync(P(".devos/readiness.md"))) {
   const report = readFileSync(P(".devos/readiness.md"), "utf8").split("\n").filter((line) => !line.startsWith("# ") && line.trim() !== "");

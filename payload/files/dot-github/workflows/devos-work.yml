@@ -453,6 +453,13 @@ jobs:
             echo "readiness: N/A ($TASK has no - Launch: line)"
           fi
 
+      - name: Regression proof (PR-118)
+        # A bug fix's fence names its test on a `- Regression:` line: it must pass on the fixed tree and fail on the base
+        # with only the test added, the required check regression. Both runs are in temporary worktrees; this tree is
+        # never changed, and a snapshot before and after proves it. Last of the steps that run the project's code.
+        if: steps.bs.outputs.state == 'ok' && hashFiles(format('docs/fences/{0}.md', env.TASK)) != ''
+        run: node scripts/devos/regression.mjs --task "$TASK"
+
       - name: Evidence pack (PR-22)
         if: steps.bs.outputs.state == 'ok'
         run: |

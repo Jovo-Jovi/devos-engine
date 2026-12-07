@@ -55,6 +55,12 @@ That line names the main pages, 10 at most, each a path; write `- Launch: none` 
 runner then checks those pages for headers, accessibility and speed, and runs the full audit. The reviewer goes
 through `docs/method/READINESS.md` with the ASVS at the project's level (PR-88).
 
+A bug fix's fence (a request that reports something existing working wrong) also carries
+`- Regression: \`<command that runs only the new test>\` · tests \`<path>\``. The test sits inside `- Paths:` and shows
+the defect through code the base already has (a unit or integration test when it can). The runner proves the
+command fails on the base with only the test added and passes on the fix: the required check `regression`
+(PR-118). Write `- Regression: none — <reason>` only when no automated test can show the defect.
+
 ## 4. Check it before it is final
 
 1. Write the fence.

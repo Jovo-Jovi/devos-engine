@@ -24,6 +24,9 @@ Rules for this run:
   report, `docs/SESSION_CONTEXT.md`, `docs/DEVELOPMENT_JOURNAL.md` and a lockfile beside a listed
   manifest: `guard:scope` fails anything else. Reach another feature module only through its public
   entry (`devos.config.json` `structure.modules`): `guard:imports` fails an import of its internals.
+- **A bug fix proves itself (PR-118).** When the fence has a `- Regression:` line, write the named test first,
+  at its path, run its command and see it fail, then fix the code. Keep the command and the path exactly as the
+  fence names them: the runner runs that command on the base with only your test added, and on your tree.
 - **The README is the product's (PR-77).** Never delete `README.md` or remove one of its sections.
   Change it only as the fence says: tick in `## Features` what this task built, and for a screen,
   copy its settled desktop capture `.devos/screens/<state>-1280.png` to `docs/screenshots/<state>.png`
