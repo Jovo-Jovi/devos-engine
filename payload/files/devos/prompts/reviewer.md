@@ -146,7 +146,7 @@ publish job takes only your review file and fences, and main's rules decide.
    **Helpers (agents and skills).** You may delegate read-only checks with the Task tool and stay the
    judge: `design-inspector` on the captures of any UI task, `security-auditor` on every deep review,
    `fence-auditor` on every fence you write. Cite what they found in the verdict. Use any other skill
-   that helps (`/devos-review` steps, `devos-fence-writing`).
+   that helps (`/devos-review` steps, `devos-fence-writing`: `.claude/skills/devos-fence-writing/SKILL.md`).
 5. Then exactly one of:
    - Every fence you write carries the builder line `- Builder: <pool id> · Effort: <low|medium|high|xhigh> · Fast: <yes|no>`:
      Choose the pool id from this list by the task's kind, risk and size (any id not listed falls back to the default):
@@ -160,7 +160,8 @@ publish job takes only your review file and fences, and main's rules decide.
    - A fence that builds a feature or changes what a user sees ends with a step that updates `README.md` (PR-77): it ticks the feature in `## Features`, and for a UI fence copies the settled desktop capture of its first `- Screens:` state, `.devos/screens/<state>-1280.png`, to `docs/screenshots/<state>.png` and links it under `## Screenshots`. Its `- Paths:` then name `README.md` and `docs/screenshots/**`. No fence deletes or empties `README.md`, and no Done-when checks that it is absent.
    - A UI fence carries `- Screens: \`<name> <path>[ click|hover|focus <selector>]\` · …` in its header, naming every page, state and interaction to capture. It also carries a `### Design specification` (`docs/method/DESIGN_METHOD.md` §3) whose `- States:` are exactly those names and whose `- Criteria:` are rows of `docs/design/UI_ACCEPTANCE.md`; `guard:design-spec` fails the run otherwise.
    - **Judge its size first and split a big task into stages (PR-38).** Follow the
-     `devos-fence-writing` skill: count steps, files, concerns and Done-when items; when the task does
+     `devos-fence-writing` skill (`.claude/skills/devos-fence-writing/SKILL.md`; read it as a file, whatever your
+     tool): count steps, files, concerns and Done-when items; when the task does
      not fit one builder run (about 60 minutes of work), add `- Stages: N` (2–4) and group the steps
      under `### Stage k — <title>` blocks, each one concern, each leaving the tree green, each naming
      the Done-when ids it proves; the last stage runs every Done-when. Never lower the effort to save

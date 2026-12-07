@@ -333,7 +333,7 @@ A UI fence carries a header line `- Screens: \`<name> <path>[ click|hover|focus 
 | Surface | Files |
 |---|---|
 | Builder | rules in `.cursor/rules/` (`70-supabase`, `71-r2` and `72-firebase` for the modules) |
-| | skills in `.cursor/skills/`: `devos-execute-fence`, `devos-task-report` (the report format, PR-10), `devos-compose-ui` |
+| | skills in `.cursor/skills/`: `devos-execute-fence`, `devos-task-report` (the report format, PR-10), `devos-compose-ui`; every prompt that names one gives its path, so every tool reads it (PR-116) |
 | | hooks in `.cursor/hooks.json` and `.cursor/hooks/` (shell policy; guards on stop) |
 | | CLI permissions in `.cursor/cli.json` |
 | | MCP: `.cursor/mcp.example.json` in the IDE. In runs, Context7 for every tool (PR-47): `devos/ci/mcp.ci.json` for Cursor (builder and reviewer), `devos/ci/mcp.claude.json` for Claude Code, Codex's `mcp_servers` setting, and `devos/roles/gemini/settings.json` for Gemini |
