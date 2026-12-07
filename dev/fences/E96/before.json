@@ -1,0 +1,15 @@
+{
+  "payload/files/devos/prompts/builder.md": "ae06ad6bfbc4a5fdb04985c8dabfef18af93f2848ae792af7614caf50591a0e1",
+  "payload/files/devos/prompts/intake.md": "56916d3beeb488477873e4bce7578dc74b95139478050c27a8e3dac0159db21a",
+  "payload/files/devos/prompts/reviewer.md": "5d6743740969af24567df4616a694edeb56aadde50da8ef51860c0b453529a13",
+  "payload/files/docs/method/AUTOMATION.md": "591c8f56aa38ec362e609d1ba419dea9ef40ff5d08c2c1db6ee50c1b95e460bb",
+  "payload/files/docs/method/PRECEDENTS.md": "48ffc0005947314ba2a5cce3561b7de0af0cec3ce48153a97dc24ad6074eea94",
+  "payload/files/dot-claude/skills/devos-fence-writing/SKILL.md": "f8aae2f9c050163b855255f6a9229ac067e22898c5189c3646f5ef73d9f635a6",
+  "payload/files/dot-github/workflows/devos-work.yml": "72c5da3814fd3a84901897e053da153b8a8163f2da29e7d58a362898dbd4b897",
+  "payload/files/scripts/devos/evidence.mjs": "cfe09833ef19fe15dceece358e62a70d18b7789d05a186f319ab56fdb9489a17",
+  "payload/files/scripts/devos/fence-check.mjs": "5aab4e537183bcb41e1e9778dff6e4011184c9690bc1333029622e9536fa1283",
+  "payload/files/scripts/devos/publish-verify.mjs": "c44573dae2cd7ec9ba5648ed4c00c76d9a02e0e667405d65411bb0d7cbf34e52",
+  "payload/manifest.json": "756cba8845f769093ef0fab228211a5166c7000aaace621534f6c867197b31cf",
+  "test/adopt-files.test.mjs": "4b938a97c444fadf96865da9a250305f90cf47ee359e8731bc50889ce42fbfe7",
+  "tools/sources.mjs": "880bc4f65d7b53a3e465e888d010c70fa8defb904248c20f012720c04a9acdea"
+}
