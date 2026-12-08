@@ -5,6 +5,7 @@
 # fence says ("Resume after merge"), then the cycle carries on from there.
 # PR-87: a task PR the human merges with its row still open (no PASS) is not built again: the PR is told to use
 # `/devos accept`, and the merge of its devos/accept-Tnn pull request starts the next task.
+# PR-120: the merge of a devos/fence-Tnn pull request (a fence written by `/devos fence` after a merge) starts it too.
 # PR-91: your merge of a unit's acceptance pull request (devos/unit-Tnn into main) is the unit's acceptance: it starts
 # the next unit. A task PR you merge into a unit's branch (risk 3) reads that unit's progress, not main's.
 # PR-65: after the merge of the DEV_OS registry link answer (the project page's devos/connect pull request), a link run
@@ -25,6 +26,7 @@ jobs:
     if: >-
       github.event.pull_request.merged == true &&
       (startsWith(github.event.pull_request.head.ref, 'task/') || startsWith(github.event.pull_request.head.ref, 'intake/') ||
+        startsWith(github.event.pull_request.head.ref, 'devos/fence-') ||
         startsWith(github.event.pull_request.head.ref, 'devos/accept-') || startsWith(github.event.pull_request.head.ref, 'devos/unit-')) &&
       contains(github.event.pull_request.labels.*.name, 'devos') &&
       !contains(github.event.pull_request.labels.*.name, 'devos:auto-merged') &&

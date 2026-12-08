@@ -240,6 +240,8 @@ const ENV_RE = /ECONNRESET|ETIMEDOUT|EAI_AGAIN|Could not resolve host|50[234] (B
 // E85e (PR-104): GitHub's own server error, as gh prints it ("HTTP 502: Bad Gateway (https://api.github.com/…)"), or as
 // main's gh stand-in reports it when its retries ran out (gh-retry.sh). ENV_RE's "502 Bad Gateway" never matched it.
 const GITHUB_5XX_RE = /\bHTTP 5\d\d\b|gh-retry: GitHub answered|push: GitHub answered with a server error/;
+// PR-120: the work job's missing fence (the 1.14.x wording, and E99's).
+const NO_FENCE_RE = /docs\/fences\/(T\d{2})\.md does not exist: (?:the reviewer has not issued this fence|no reviewer has written it)/;
 // E85e (PR-104): the checks stop at install because the package manager they use finds no lockfile: set-up, not code.
 const LOCKFILE_RE = /ERR_PNPM_NO_LOCKFILE|can only install with an existing package-lock\.json|The lockfile would have been created by this install, which is explicitly forbidden/;
 // E93 (PR-115): run-checks.mjs's summary names a required check whose script package.json does not have (MISSING), and
@@ -313,6 +315,24 @@ function detect(facts) {
     if (/exceeds max_attempts/.test(f.tail)) {
       // A resume that lost its revision flag (fixed in next-task.mjs; kept as a rule for old runs).
       add({ ...base, key: `${task}:a${attempt}:attempt-limit:${r.id}`, cause: "the resumed run lost its revision flag and was refused as an attempt over max_attempts", action: "redispatch" });
+      continue;
+    }
+    // PR-120: a task with no fence never gets one by running again (learn-coptic's T07, 2026-12-07: two re-runs of
+    // "Check out the task branch"). Reported with its remedy; nothing is re-run and no AI is asked.
+    const noFence = NO_FENCE_RE.exec(f.tail);
+    if (noFence) {
+      const t = noFence[1];
+      let rows = [];
+      try { ({ rows } = parsePhases()); } catch { rows = []; }
+      const k = rows.findIndex((x) => x.task === t);
+      const prev = k > 0 ? rows.slice(0, k).reverse().find((x) => !isMethodRow(x))?.task ?? "" : "";
+      let pr = "";
+      try { pr = prev ? String(JSON.parse(gh(["pr", "list", "--repo", REPO, "--head", `task/${prev}`, "--state", "all", "--json", "number", "--jq", "[.[].number]"], { allowFail: true }) || "[]")[0] ?? "") : ""; } catch { pr = ""; }
+      if (!/^\d*$/.test(pr)) pr = "";
+      const where = prev ? `the pull request of ${prev}${pr ? ` (#${pr})` : ""}, open or merged` : "the pull request of the task before it, open or merged";
+      add({ ...base, key: `${t}:no-fence`, action: "report", report_note: "nothing re-run and no AI asked: running again never writes a missing fence",
+        cause: `${t} has no fence (docs/fences/${t}.md): no review wrote it, because the task before it was accepted with \`/devos accept\` or passed without writing it`,
+        owner_steps: `- Comment \`/devos fence\` on ${where}: the project's reviewer agent writes ${t}'s fence there, and ${t} starts once that pull request is merged (PR-120).\n- Or add \`docs/fences/${t}.md\` yourself on the branch ${t} is built from, then run devos-cycle with task=${t}.` });
       continue;
     }
     const rescue = (f.tail.match(/saved on branch (rescue\/\S+?)[ .(]/) || [])[1];
@@ -631,7 +651,7 @@ if (cmd === "scan") {
     const seen = hist.filter((h) => h.key === i.key && h.done).length;
     // E85e (PR-104): a set-up cause on main is reported with its steps; nothing is re-run and no AI is asked.
     if (i.action === "report" && i.owner_steps) {
-      report(issue, i, { done: false, note: "nothing re-run and no AI asked: this is set-up, not code (the steps below)" });
+      report(issue, i, { done: false, note: i.report_note || "nothing re-run and no AI asked: this is set-up, not code (the steps below)" });
       continue;
     }
     if (i.action === "report") {
@@ -692,7 +712,7 @@ if (cmd === "scan") {
   const r = api(`repos/${REPO}/actions/runs/${runId}`);
   const facts = { event: { workflow, conclusion: r.conclusion, run: String(runId) }, active: [], task_prs: [], intake_prs: [], rescues: [], next_task: null,
     runs: workflow === "devos-cycle" ? [{ id: r.id, title: r.display_title, status: r.status, conclusion: r.conclusion, created: r.created_at, updated: r.updated_at, url: r.html_url }] : [] };
-  for (const i of detect(facts)) console.log(JSON.stringify({ kind: i.kind, task: i.task, attempt: i.attempt, step: i.step, key: i.key, cause: i.cause, action: i.action, rescue: i.rescue || null, review_only: Boolean(i.review_only), ...(i.max ? { max: i.max } : {}), ...(i.owner_steps ? { owner_steps: i.owner_steps } : {}) }));
+  for (const i of detect(facts)) console.log(JSON.stringify({ kind: i.kind, task: i.task, attempt: i.attempt, step: i.step, key: i.key, cause: i.cause, action: i.action, rescue: i.rescue || null, review_only: Boolean(i.review_only), ...(i.max ? { max: i.max } : {}), ...(i.owner_steps ? { owner_steps: i.owner_steps } : {}), ...(i.report_note ? { report_note: i.report_note } : {}) }));
 } else if (cmd === "approve") {
   const body = opt("body"); const m = body.match(/^\/devos (approve|reject) ([A-Za-z0-9-]{1,80})(\s|$)/);
   if (!m) process.exit(0);

@@ -168,7 +168,8 @@ jobs:
           else
             git checkout -b "$BR" "$MAIN_SHA"
           fi
-          test -f "docs/fences/$TASK.md" || { echo "::error::docs/fences/$TASK.md does not exist: the reviewer has not issued this fence"; exit 1; }
+          # PR-120: running again never writes it; the reviewer does, on `/devos fence`.
+          test -f "docs/fences/$TASK.md" || { echo "::error::docs/fences/$TASK.md does not exist: no reviewer has written it. Comment /devos fence on the pull request of the task before $TASK (open or merged): the project's reviewer agent writes it (PR-120)."; exit 1; }
           mkdir -p .devos/logs
           cp devos/ci/mcp.ci.json .cursor/mcp.json
           if [ -f package.json ]; then

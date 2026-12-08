@@ -450,6 +450,57 @@ test("intake-two-jobs.test.mjs U10 the revise prompt says when the revision was 
   }
 });
 
+test("intake-two-jobs.test.mjs U20 a fence run adds only a missing fence, under publish's message, on its branches only (PR-120)", () => {
+  const fx = fixture();
+  try {
+    git(["checkout", "-q", "-b", "task/T02"], fx.seed);
+    write(fx.seed, "docs/reviews/T02-a4.md", "VERDICT: PASS\n");
+    git(["add", "-A"], fx.seed);
+    git(["commit", "-qm", "T02 a4: accepted by @o (/devos accept, PR-87)"], fx.seed);
+    git(["push", "-q", fx.remote, "task/T02"], fx.seed);
+    const head = git(["rev-parse", "HEAD"], fx.seed);
+    const at = (change) => planBundle(fx, "task/T02", change, { from: head, exclude: [head] });
+    const run = (bundle, task = "T03", branch = "task/T02") => plan(fx, ["--kind", "fence", "--branch", branch, "--task", task, "--bundle", bundle]);
+    // Only the missing fence: another path, an issued fence, or nothing at all is refused.
+    assert.deepEqual(run(at((c) => { write(c, "docs/fences/T03.md", "## T03\n"); write(c, "src/a.ts", "x\n"); })).reasons,
+      ["(e) src/a.ts: a fence run writes only docs/fences/T03.md (PR-120)"]);
+    assert.deepEqual(run(at((c) => write(c, "docs/fences/T02.md", "## T02 v2\n")), "T02").reasons,
+      ["(e) docs/fences/T02.md is already on task/T02: a fence run writes a missing fence only (PR-120)"]);
+    assert.deepEqual(run(at(() => {})).reasons, ["(e) the fence run did not write docs/fences/T03.md (PR-120)"]);
+    const ok = run(at((c) => write(c, "docs/fences/T03.md", "## T03 — Next\n\n- Paths: `src/**`\n")));
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    const decided = path.join(ok.out, "decide");
+    assert.equal(git(["log", "-1", "--format=%s", "HEAD"], decided), "T03: its fence, written by the reviewer (PR-120)");
+    assert.deepEqual(git(["diff", "--name-only", head, "HEAD"], decided).split("\n"), ["docs/fences/T03.md"]);
+    // After a merge: devos/fence-<task>, which fence-prep made at the head of where the PR went.
+    git(["push", "-q", fx.remote, `${fx.mainSha}:refs/heads/devos/fence-T03`], fx.seed);
+    const own = run(planBundle(fx, "devos/fence-T03", (c) => write(c, "docs/fences/T03.md", "## T03\n")), "T03", "devos/fence-T03");
+    assert.equal(own.status, 0, own.stdout + own.stderr);
+    // No other branch is read: main, a unit, an intake, or devos/fence- of another task.
+    for (const branch of ["main", "devos/unit-T02", "intake/issue-7", "devos/fence-T04"]) assert.equal(run(own.out, "T03", branch).status, 2, branch);
+  } finally {
+    cleanup(fx.dir);
+  }
+});
+
+test("intake-two-jobs.test.mjs U21 the fence prompt asks for the missing fence of its task, as the reviewer's PASS would write it (PR-120)", () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "devos-prompt-"));
+  try {
+    cpSync(path.join(PAYLOAD, "devos"), path.join(dir, "devos"), { recursive: true });
+    write(dir, "devos.config.json", configWithAgents(read(path.join(PAYLOAD, "devos", "engine.defaults.json"))));
+    write(dir, "docs/PHASES.md", TABLE([["T06", "P2", 2, "—", true], ["T07", "P2", 2, "G-Lessons", false]]));
+    const r = spawnSync(process.execPath, [path.join(SCRIPTS, "render-prompt.mjs"), "fence", "T07", "1"], { cwd: dir, encoding: "utf8", env: { ...process.env, DEVOS_ROOT: dir } });
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(r.stdout.includes('Task T07\n("Name T07", risk 2, gate G-Lessons) has **no fence**: `docs/fences/T07.md` does not exist on this branch.'), r.stdout);
+    assert.ok(r.stdout.includes("2. Write `docs/fences/T07.md` in the format of `docs/fences/T01.md`, as a first issue (`Fence version` 1)."));
+    assert.ok(r.stdout.includes("`.claude/skills/devos-fence-writing/SKILL.md`"));
+    assert.ok(r.stdout.includes('`"decision": "revised"` when the fence is written, or `"needs-info"`'));
+    assert.equal(/\{\{[A-Z0-9_]+\}\}/.test(r.stdout), false);
+  } finally {
+    cleanup(dir);
+  }
+});
+
 test("intake-two-jobs.test.mjs U11 /devos accept keeps your note when publish passes it from outside the branch", () => {
   const dir = mkdtempSync(path.join(tmpdir(), "devos-accept-note-"));
   try {
