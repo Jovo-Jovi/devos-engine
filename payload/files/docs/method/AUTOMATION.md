@@ -116,7 +116,8 @@ and its status are renewed (`unit.mjs open`: `refresh`). Merge the acceptance PR
    into a repository it creates, and rejects (nothing pushed, no review) another ref, a head that does not descend from
    the branch on GitHub, a path with a control character, a link, submodule or file over 50 MiB, a workflow or action
    file (even in a method fix: a person applies it by hand), a method file in a product task, any change to
-   `docs/fences/`, `docs/reviews/` or `docs/PHASES.md`, and anything outside the builder's surface (with `vercel.json`,
+   `docs/fences/`, `docs/reviews/` or `docs/PHASES.md` (in any commit of the bundle, even one a later commit undoes,
+   PR-119), and anything outside the builder's surface (with `vercel.json`,
    its code forms `vercel.ts` and the like), all from main's files, against the merge of the branch and main it
    computes itself; it keeps the builder's model only when main's configuration or this run's own choice names it, and
    its effort and Fast only from their fixed lists (PR-94) → `publish-verify.mjs guards` (PR-94): main's guards on the
@@ -328,7 +329,7 @@ once (it refuses when the file exists), and `--shrink-baseline` removes what is 
 `.gitattributes` merges `docs/DEVELOPMENT_JOURNAL.md` by union.
 
 Every fence carries a header line `- Layers: <layer> · <layer>` naming the layers it touches; `skills.mjs` gives the builder and the reviewer the skills of those layers (PR-55). A fence may add `- Topics: <topic> · <topic>` for a topic its own words do not name (its code, paths, file names, header lines and what it forbids never name one, PR-105); a server-side layer or a deep task always adds the security layer (the security gate, PR-56), and a code layer the testing layer (the test gate, PR-57).
-Every fence also carries `- Paths: \`<glob>\` · …`, every file and folder the task may change; `guard:scope` holds the task to it, and `fence-check.mjs` checks the fence before a builder runs it (PR-58). A task never deletes the product's `README.md`: `guard:scope` fails it when the task's base has one and the tree does not (PR-77). A reissued fence never makes the branch's own work outside it: a file an earlier version of the fence allowed, and the branch changed before the reissue, stays allowed, that exact file and no other the earlier glob named (PR-119).
+Every fence also carries `- Paths: \`<glob>\` · …`, every file and folder the task may change; `guard:scope` holds the task to it, and `fence-check.mjs` checks the fence before a builder runs it (PR-58). A task never deletes the product's `README.md`: `guard:scope` fails it when the task's base has one and the tree does not (PR-77). A reissued fence never makes the branch's own work outside it: a file an earlier version of the fence allowed, and the branch changed before the reissue, stays allowed, that exact file and no other the earlier glob named (PR-119). `guard:scope` reads the fence's versions only up to the branch as it was on GitHub before the run (publish's `DEVOS_SCOPE_TRUSTED`, the work job's `REMOTE_HEAD`), never the bundle's own commits; with neither, as in the local loop, it keeps nothing.
 A UI fence carries a header line `- Screens: \`<name> <path>[ click|hover|focus <selector>]\` · …` naming every page, state and interaction to capture. `screens.mjs` reads that line; without it, `devos.config.json` `screens.pages` is used.
 
 | Surface | Files |
