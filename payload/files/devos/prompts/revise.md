@@ -17,7 +17,8 @@ tell the human to file it as a change request issue instead.
    that prove each requested change. Keep or adjust the builder line
    `- Builder: <pool id> · Effort: <…> · Fast: <…>` for this revision, the `- Layers:` line
    (`devos/skills/INDEX.md`) when the revision changes the layers the task touches, and the `- Paths:`
-   line when it changes the files (`guard:scope`, PR-58), and the `- Dependencies:` line when it changes the packages
+   line when it changes the files (`guard:scope`, PR-58; a file the branch already changed under an earlier version
+   stays allowed, PR-119: to undo one, say so in the focus), and the `- Dependencies:` line when it changes the packages
    the task may add (`guard:deps`, PR-85). Run `node scripts/devos/fence-check.mjs
    docs/fences/{{TASK}}.md`, fix its findings and run it again: three runs at most (PR-115). A finding still there
    after the third is named in your answer, never chased further.

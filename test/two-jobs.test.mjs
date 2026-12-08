@@ -770,6 +770,55 @@ test("two-jobs.test.mjs the manual, the precedent and the changelog name the two
   assert.ok(read(path.join(root, "dev", "DECISIONS.md")).includes("| D-E16 | **The cycle in two jobs, and its security acceptance conditions (2026-11-09):**"));
 });
 
+test("two-jobs.test.mjs U11 (d) holds for every commit of a bundle; the work job's merge of main passes (PR-119)", () => {
+  const fx = fixture();
+  try {
+    // A fence change a later commit undoes is refused, naming the commit that made it.
+    const { bundle, clone } = workBundle(fx, (w) => {
+      write(w, "docs/fences/T01.md", "## T01\n\n- Paths: `**`\n");
+      git(["add", "-A"], w);
+      git(["commit", "-q", "-m", "planted"], w);
+      git(["checkout", "HEAD~1", "--", "docs/fences/T01.md"], w);
+      write(w, "src/a.ts", "export const a = 2;\n");
+    });
+    const planted = git(["rev-parse", "HEAD~1"], clone).slice(0, 12);
+    const r = verify(fx, bundle);
+    assert.equal(r.status, 1, r.out);
+    assert.deepEqual(r.stdout.split("\n").filter((l) => l.startsWith("REJECTED")), [
+      `REJECTED: (d) docs/fences/T01.md: changed in commit ${planted}, though a later commit undoes it; only the reviewer or the runner writes it (PR-119)`,
+    ]);
+    // The runner reissued the fence on the branch, and main gained another task's fence: the work job's merge of main,
+    // then the builder's commit, keep the runner's files as publish's own merge has them.
+    const runner = path.join(fx.dir, "runner");
+    git(["clone", "-q", fx.remote, runner], fx.dir);
+    git(["checkout", "-q", "-b", "task/T01"], runner);
+    write(runner, "docs/fences/T01.md", "## T01 — First\n\n- Phase: P1 · Risk: 2 · Gate: —\n- Fence version: 2\n- Paths: `src/a.ts`\n\n### Prompt\n\nBuild it.\n");
+    git(["commit", "-q", "-am", "T01 a1: review — FAIL"], runner);
+    git(["push", "-q", "origin", "task/T01"], runner);
+    const other = path.join(fx.dir, "other");
+    git(["clone", "-q", fx.remote, other], fx.dir);
+    write(other, "docs/fences/T03.md", "## T03 — Third\n\n- Paths: `src/**`\n");
+    git(["add", "-A"], other);
+    git(["commit", "-q", "-m", "intake: T03"], other);
+    git(["push", "-q", "origin", "main"], other);
+    const main2 = git(["rev-parse", "HEAD"], other);
+    const work = path.join(fx.dir, "work-sync");
+    git(["clone", "-q", fx.remote, work], fx.dir);
+    git(["checkout", "-q", "task/T01"], work);
+    git(["merge", "-q", "--no-edit", main2], work);
+    write(work, "src/a.ts", "export const a = 3;\n");
+    git(["commit", "-q", "-am", "T01 a2: builder (work job)"], work);
+    const sync = path.join(fx.dir, "sync.bundle");
+    git(["bundle", "create", "-q", sync, "refs/heads/task/T01", `^${main2}`, "^origin/task/T01"], work);
+    rmSync(path.join(fx.dir, "out"), { recursive: true, force: true });
+    const ok = run(process.execPath, [path.join(fx.T, "publish-verify.mjs"), "verify", "--task", "T01", "--attempt", "2", "--branch", "task/T01", "--main-sha", main2,
+      "--out", path.join(fx.dir, "out"), "--bundle", sync, "--remote", fx.remote, "--builder", "true", "--exit", "0", "--model", "grok-4.7", "--effort", "low", "--fast", "yes"], fx.dir);
+    assert.equal(ok.status, 0, ok.out);
+  } finally {
+    cleanup(fx.dir);
+  }
+});
+
 test("two-jobs.test.mjs U10 publish's push tries a GitHub server error again, 3 times, and never a refusal (E85e)", { skip: windows && "a stand-in git" }, () => {
   // PR-104: one HTTP 502 stopped learn-coptic's T01 a2 after its review passed (run 45804169238).
   const fx = fixture();

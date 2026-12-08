@@ -1,5 +1,5 @@
 {
-  "engine_version": "1.14.3",
+  "engine_version": "1.14.4",
   "source": {
     "repo": "Jovo-Jovi/devos-control-tower",
     "commit": "a49ca6db268b98d6558077bf3e95b8ae759d91b3"
@@ -350,13 +350,13 @@
     {
       "path": "devos/prompts/reviewer.md",
       "stored": "devos/prompts/reviewer.md",
-      "sha256": "5d6743740969af24567df4616a694edeb56aadde50da8ef51860c0b453529a13",
+      "sha256": "ac48da2f2aaf7f47c2626968af4bd85a4811729facd0c2fd05a6129e494c6ae8",
       "owner": "engine"
     },
     {
       "path": "devos/prompts/revise.md",
       "stored": "devos/prompts/revise.md",
-      "sha256": "92b428b23688bf27f0e08e6cd3d68ac399d769a0fa8fefaa2de6465458ca6464",
+      "sha256": "f32dec666d67521366f09243221e597cacf5cd9792ddf1f6ff42752051784028",
       "owner": "engine"
     },
     {
@@ -1724,7 +1724,7 @@
     {
       "path": "docs/method/AUTOMATION.md",
       "stored": "docs/method/AUTOMATION.md",
-      "sha256": "591c8f56aa38ec362e609d1ba419dea9ef40ff5d08c2c1db6ee50c1b95e460bb",
+      "sha256": "a0d14e190afeecca77390bbbbe137565b8d9d30d96081fa07c140408108d5788",
       "owner": "engine"
     },
     {
@@ -1748,7 +1748,7 @@
     {
       "path": "docs/method/PRECEDENTS.md",
       "stored": "docs/method/PRECEDENTS.md",
-      "sha256": "48ffc0005947314ba2a5cce3561b7de0af0cec3ce48153a97dc24ad6074eea94",
+      "sha256": "1b4ba1e58b6c65a426d96fa767c5fbb22a28a0176afcaffe0cc87963ee4f23a9",
       "owner": "engine"
     },
     {
@@ -1958,7 +1958,7 @@
     {
       "path": "scripts/devos/publish-verify.mjs",
       "stored": "scripts/devos/publish-verify.mjs",
-      "sha256": "c44573dae2cd7ec9ba5648ed4c00c76d9a02e0e667405d65411bb0d7cbf34e52",
+      "sha256": "78a91e268836e3aa9887dba2e6d8378026377df4d84a88b3c6c1fe2f8e603dcc",
       "owner": "engine"
     },
     {
@@ -2204,7 +2204,7 @@
     {
       "path": "scripts/guards/scope.mjs",
       "stored": "scripts/guards/scope.mjs",
-      "sha256": "d9ba77bce0bb7e07a923e5b426c86a246a1486f77daa8f8935ab7dea2fafa881",
+      "sha256": "dac7122e695dd0326208d8465357ac0e05eaace378316bcc8d9eecda5ebc6259",
       "owner": "engine"
     },
     {
