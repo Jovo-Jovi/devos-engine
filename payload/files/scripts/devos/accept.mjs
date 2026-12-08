@@ -5,11 +5,15 @@
 // task's row in docs/PHASES.md is ticked (`PASS aN — docs/reviews/Tnn-aN.md`), so guard:phases passes and the cycle
 // goes on to the next task. devos-intake commits it: on the task's open pull request, or, after a merge by hand, on
 // a branch devos/accept-Tnn with a pull request of its own. No agent runs here, and nothing is merged.
+// PR-120: an acceptance writes no next fence, so devos-intake then has the project's reviewer write it (the planner's
+// fence run) when the next task has none in this tree: next_fence names it. `--next-fence` only answers that, for
+// `/devos fence`, and records nothing.
 // Usage: node scripts/devos/accept.mjs --task Tnn --by <login> [--pr <n>] [--note-file <file>] [--date YYYY-MM-DD]
-// Emits: attempt, review
+//        node scripts/devos/accept.mjs --next-fence --task Tnn
+// Emits: attempt, review, next_fence (the next task when its fence is missing, else empty) · --next-fence: next, missing
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { isAbsolute } from "node:path";
-import { P, emit, fail, git, isMethodRow, parsePhases, updatePhasesRow } from "./lib.mjs";
+import { P, emit, fail, git, isMethodRow, parsePhases, taskAfter, updatePhasesRow } from "./lib.mjs";
 
 const arg = (n, d = "") => { const i = process.argv.indexOf(`--${n}`); return i >= 0 ? (process.argv[i + 1] ?? d) : d; };
 
@@ -21,6 +25,12 @@ export function lastAttempt(task, reviews = [], subjects = []) {
   for (const name of reviews) last = Math.max(last, Number(file.exec(name)?.[1] ?? 0));
   for (const line of subjects) last = Math.max(last, Number(commit.exec(line)?.[1] ?? 0));
   return last;
+}
+
+/** PR-120: the task after `task` (the one a PASS writes the fence of) and whether its fence is missing in this tree. */
+export function nextFence(rows, task) {
+  const next = taskAfter(rows, task);
+  return { next: next ? next.task : "", missing: Boolean(next) && !existsSync(P(`docs/fences/${next.task}.md`)) };
 }
 
 /** The text of the acceptance record. `previous` is the last attempt's review: { file, verdict } or null. */
@@ -53,6 +63,12 @@ if (process.argv[1]?.endsWith("accept.mjs")) {
   const pr = arg("pr");
   const date = arg("date") || new Date().toISOString().slice(0, 10);
   if (!/^T\d{2}$/.test(task)) fail("usage: accept.mjs --task Tnn --by <login> [--pr <n>] [--note-file <file>]");
+  if (process.argv.includes("--next-fence")) {
+    let found;
+    try { found = nextFence(parsePhases().rows, task); } catch (error) { fail(error instanceof Error ? error.message : String(error)); }
+    emit({ next: found.next, missing: String(found.missing) });
+    process.exit(0);
+  }
   if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$/.test(by)) fail(`"${by}" is not a GitHub login`);
   if (pr && !/^\d+$/.test(pr)) fail(`"${pr}" is not a pull request number`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) fail(`"${date}" is not a date (YYYY-MM-DD)`);
@@ -87,5 +103,6 @@ if (process.argv[1]?.endsWith("accept.mjs")) {
   mkdirSync(P("docs/reviews"), { recursive: true });
   writeFileSync(P(review), acceptanceText({ task, attempt, by, pr, date, previous, note }));
   updatePhasesRow(task, { done: true, verdict: `PASS a${attempt} — ${review}` });
-  emit({ attempt, review });
+  const after = nextFence(rows, task);
+  emit({ attempt, review, next_fence: after.missing ? after.next : "" });
 }

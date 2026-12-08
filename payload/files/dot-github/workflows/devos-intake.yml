@@ -717,10 +717,279 @@ jobs:
             say "Dev OS: fence reissued for attempt $ATTEMPT and the build is queued. $S"
           fi
 
+  # PR-120: the project's reviewer writes a task's missing fence. `/devos fence` on a task PR, open or merged, writes the
+  # fence of the task after it (the one its PASS would have written); `/devos accept` asks for it too when the next task
+  # has none, since an acceptance writes no fence. A trusted job names the task and the branch the fence goes on: the
+  # PR's own branch (or the acceptance's devos/accept-Tnn); after a merge, a branch devos/fence-Tnn from where the PR
+  # went (its unit while open, else main), with a pull request of its own. The planner writes it with only its tool's
+  # keys; a trusted job checks that only that missing fence was added, commits it under its own message and pushes it.
+  # Merging the PR that carries it starts the task (devos-advance).
+  fence-prep:
+    needs: accept
+    if: >-
+      always() && vars.DEVOS_PAUSED != 'true' && github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+      contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association) &&
+      ((needs.accept.result == 'success' && needs.accept.outputs.next_fence != '') ||
+      startsWith(github.event.comment.body, '/devos fence'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      # Only to make devos/fence-Tnn, at the head of where a merged PR went; nothing is pushed here.
+      contents: write
+      pull-requests: write
+    outputs:
+      task: ${{ steps.f.outputs.task }}
+      branch: ${{ steps.f.outputs.branch }}
+      base: ${{ steps.f.outputs.base }}
+      start: ${{ steps.f.outputs.start }}
+      created: ${{ steps.f.outputs.created }}
+    env:
+      PR: ${{ github.event.issue.number }}
+      REPO: ${{ github.repository }}
+      T: ${{ github.workspace }}/trusted/scripts/devos
+    steps:
+      - name: Find the task PR, and where the fence goes
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACCEPTED: ${{ needs.accept.result == 'success' }}
+          A_BRANCH: ${{ needs.accept.outputs.branch }}
+        run: |
+          if [ "$ACCEPTED" = "true" ]; then
+            # After /devos accept: the acceptance's own branch, which accept.mjs found without the next task's fence.
+            { echo "ref=$A_BRANCH"; echo "state=OPEN"; echo "base="; } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          read -r ref state into same < <(gh pr view "$PR" --repo "$REPO" --json headRefName,state,baseRefName,isCrossRepository --jq '"\(.headRefName) \(.state) \(.baseRefName) \(.isCrossRepository | not)"')
+          case "$ref" in task/T[0-9][0-9]) ;; *) gh pr comment "$PR" --repo "$REPO" --body "Dev OS: \`/devos fence\` works on task PRs (task/Tnn) only: it writes the fence of the task after it."; exit 1 ;; esac
+          [ "$same" = "true" ] || { gh pr comment "$PR" --repo "$REPO" --body "Dev OS: \`/devos fence\` works on this repository's own task branches only."; exit 1; }
+          case "$state" in
+            OPEN) base="" ;;
+            MERGED)
+              base=main
+              # As /devos accept (PR-92): into the task's unit while the unit is open, otherwise main.
+              if [[ "$into" =~ ^devos/unit-T[0-9]{2,3}$ ]] && gh api "repos/$REPO/git/ref/heads/$into" >/dev/null 2>&1; then
+                accepted=$(gh pr list --repo "$REPO" --head "$into" --base main --state merged --json isCrossRepository --jq '[.[] | select(.isCrossRepository | not)] | length' 2>/dev/null || echo unknown)
+                if [ "$accepted" = "0" ]; then base="$into"; fi
+              fi ;;
+            *) gh pr comment "$PR" --repo "$REPO" --body "Dev OS: this PR was closed without a merge. Reopen it, then comment \`/devos fence\` again."; exit 1 ;;
+          esac
+          { echo "ref=$ref"; echo "state=$state"; echo "base=$base"; } >> "$GITHUB_OUTPUT"
+      - name: Check out main (the scripts)
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+      - name: Check out the tree the fence goes on (data)
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ steps.pr.outputs.base || steps.pr.outputs.ref }}
+          path: data
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
+      - name: The task, and the branch its fence goes on
+        id: f
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEVOS_ROOT: ${{ github.workspace }}/data
+          REF: ${{ steps.pr.outputs.ref }}
+          STATE: ${{ steps.pr.outputs.state }}
+          BASE: ${{ steps.pr.outputs.base }}
+          ACCEPTED: ${{ needs.accept.result == 'success' }}
+          A_TASK: ${{ needs.accept.outputs.next_fence }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          start=$(git -C "$DEVOS_ROOT" rev-parse HEAD)
+          if [ "$ACCEPTED" = "true" ]; then
+            task="$A_TASK"
+          else
+            prev=$(printf '%s' "${REF#task/}" | sed -n 's/^\(T[0-9][0-9]\)$/\1/p')
+            node "$T/accept.mjs" --next-fence --task "$prev" > "$RUNNER_TEMP/next.out"
+            task=$(sed -n 's/^next=//p' "$RUNNER_TEMP/next.out"); missing=$(sed -n 's/^missing=//p' "$RUNNER_TEMP/next.out")
+            [ -n "$task" ] || { gh pr comment "$PR" --repo "$REPO" --body "Dev OS: no task comes after $prev in docs/PHASES.md, so there is no fence to write."; exit 1; }
+            [ "$missing" = "true" ] || { gh pr comment "$PR" --repo "$REPO" --body "Dev OS: $task already has its fence on ${BASE:-$REF}: nothing to write. To change it, comment \`/devos revise <what to change>\` on $task's PR."; exit 1; }
+          fi
+          [[ "$task" =~ ^T[0-9]{2}$ ]] || { echo "::error title=Dev OS::no task to write a fence for"; exit 1; }
+          created=false
+          branch="$REF"
+          if [ -n "$BASE" ]; then
+            branch="devos/fence-$task"
+            if gh api "repos/$REPO/git/ref/heads/$branch" >/dev/null 2>&1; then
+              gh pr comment "$PR" --repo "$REPO" --body "Dev OS: the branch $branch already exists, from an earlier \`/devos fence\`. Merge or close its pull request and delete the branch, then comment again."
+              exit 1
+            fi
+            gh api -X POST "repos/$REPO/git/refs" -f ref="refs/heads/$branch" -f sha="$start" >/dev/null
+            created=true
+          fi
+          { echo "task=$task"; echo "branch=$branch"; echo "base=$BASE"; echo "start=$start"; echo "created=$created"; } >> "$GITHUB_OUTPUT"
+          gh pr comment "$PR" --repo "$REPO" --body "Dev OS: $task has no fence, so the project's reviewer agent writes it now, on $branch (PR-120). Run: $RUN_URL"
+
+  fence-resolve:
+    needs: fence-prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tool: ${{ steps.pt.outputs.tool }}
+      key: ${{ steps.pt.outputs.planner_key }}
+      alt: ${{ steps.pt.outputs.planner_alt }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
+      - name: The planner's tool, and the names of its secrets
+        id: pt
+        run: |
+          tool=$(GITHUB_OUTPUT=/dev/null node scripts/devos/agents.mjs reviewer --mode deep | sed -n 's/^reviewer_tool=//p')
+          [ -n "$tool" ] || { echo "::error title=Dev OS::devos.config.json names no reviewer agent to plan with"; exit 1; }
+          echo "tool=$tool" >> "$GITHUB_OUTPUT"
+          node scripts/devos/tools.mjs secrets --tool "$tool" --as planner | tee -a "$GITHUB_OUTPUT"
+
+  # The planner (devos-intake-planner.yml) writes the fence, with only its tool's keys (E86b, PR-107).
+  fence:
+    needs: [fence-prep, fence-resolve]
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+      actions: read
+    uses: ./.github/workflows/devos-intake-planner.yml
+    with:
+      stage: fence
+      tool: ${{ needs.fence-resolve.outputs.tool }}
+      task: ${{ needs.fence-prep.outputs.task }}
+      branch: ${{ needs.fence-prep.outputs.branch }}
+    secrets:
+      # E86b (PR-107): by the names main's registry gives the planner's tool, each named literally (never secrets[…]).
+      KEY_1: ${{ (needs.fence-resolve.outputs.key == 'CLAUDE_CODE_OAUTH_TOKEN' && secrets.CLAUDE_CODE_OAUTH_TOKEN) || (needs.fence-resolve.outputs.key == 'CURSOR_API_KEY' && secrets.CURSOR_API_KEY) || (needs.fence-resolve.outputs.key == 'DEVOS_AGENT_KEY' && secrets.DEVOS_AGENT_KEY) || (needs.fence-resolve.outputs.key == 'GEMINI_API_KEY' && secrets.GEMINI_API_KEY) || (needs.fence-resolve.outputs.key == 'OPENAI_API_KEY' && secrets.OPENAI_API_KEY) || '' }}
+      KEY_2: ${{ (needs.fence-resolve.outputs.key == 'CLAUDE_CODE_OAUTH_TOKEN' && secrets.CLAUDE_CODE_OAUTH_TOKEN_2) || (needs.fence-resolve.outputs.key == 'CURSOR_API_KEY' && secrets.CURSOR_API_KEY_2) || (needs.fence-resolve.outputs.key == 'DEVOS_AGENT_KEY' && secrets.DEVOS_AGENT_KEY_2) || (needs.fence-resolve.outputs.key == 'GEMINI_API_KEY' && secrets.GEMINI_API_KEY_2) || (needs.fence-resolve.outputs.key == 'OPENAI_API_KEY' && secrets.OPENAI_API_KEY_2) || '' }}
+      ALT_1: ${{ (needs.fence-resolve.outputs.alt == 'ANTHROPIC_API_KEY' && secrets.ANTHROPIC_API_KEY) || '' }}
+      ALT_2: ${{ (needs.fence-resolve.outputs.alt == 'ANTHROPIC_API_KEY' && secrets.ANTHROPIC_API_KEY_2) || '' }}
+
+  fence-publish:
+    needs: [fence-prep, fence]
+    # E86b (PR-107): also when the planner could not be named (fence-resolve failed, so fence is skipped): the PR is told.
+    if: always() && needs.fence-prep.result == 'success' && needs.fence.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Not in the cycle's concurrency group, as revise-publish (PR-92). It starts no run: merging the PR that carries the
+    # fence starts the task (devos-advance).
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      PR: ${{ github.event.issue.number }}
+      REPO: ${{ github.repository }}
+      TASK: ${{ needs.fence-prep.outputs.task }}
+      BR: ${{ needs.fence-prep.outputs.branch }}
+      BASE: ${{ needs.fence-prep.outputs.base }}
+      START: ${{ needs.fence-prep.outputs.start }}
+      CREATED: ${{ needs.fence-prep.outputs.created }}
+      T: ${{ github.workspace }}/trusted/scripts/devos
+      OUT: ${{ github.workspace }}/publish
+      D: ${{ github.workspace }}/publish/decide
+      W: ${{ github.workspace }}/plan-out
+    steps:
+      - name: Check out main (the publish job's only checkout)
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
+      - name: The planner's fence and decision
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: devos-fence-${{ github.event.issue.number }}-${{ github.run_attempt }}-plan
+          path: ${{ github.workspace }}/plan-out
+      - name: Verify and push (only the missing docs/fences/<task>.md may be added)
+        env:
+          GH_TOKEN: ${{ secrets.DEVOS_PAT || github.token }}
+          DEVOS_GIT_TOKEN: ${{ secrets.DEVOS_PAT || github.token }}
+          DEVOS_ROOT: ${{ github.workspace }}/publish/decide
+          RUN_ID: ${{ github.run_id }}
+          ATTEMPT_N: ${{ github.run_attempt }}
+          SCRUB_PAT: ${{ secrets.DEVOS_PAT }}
+          SCRUB_TOKEN: ${{ github.token }}
+          SCRUB_C1: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          SCRUB_C2: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN_2 }}
+          SCRUB_A1: ${{ secrets.ANTHROPIC_API_KEY }}
+          SCRUB_A2: ${{ secrets.ANTHROPIC_API_KEY_2 }}
+          SCRUB_K1: ${{ secrets.CURSOR_API_KEY }}
+          SCRUB_K2: ${{ secrets.CURSOR_API_KEY_2 }}
+          SCRUB_O1: ${{ secrets.OPENAI_API_KEY }}
+          SCRUB_O2: ${{ secrets.OPENAI_API_KEY_2 }}
+          SCRUB_G1: ${{ secrets.GEMINI_API_KEY }}
+          SCRUB_G2: ${{ secrets.GEMINI_API_KEY_2 }}
+        run: |
+          [ -f "$W/decision.json" ] || echo '{"decision":"error"}' > "$W/decision.json"
+          node "$T/scrub.mjs" --names SCRUB_PAT,SCRUB_TOKEN,SCRUB_C1,SCRUB_C2,SCRUB_A1,SCRUB_A2,SCRUB_K1,SCRUB_K2,SCRUB_O1,SCRUB_O2,SCRUB_G1,SCRUB_G2 "$W/decision.json"
+          say() { printf '%s\n' "$1" > "$RUNNER_TEMP/comment.md"; node "$T/scrub.mjs" --names SCRUB_PAT,SCRUB_TOKEN,SCRUB_C1,SCRUB_C2,SCRUB_A1,SCRUB_A2,SCRUB_K1,SCRUB_K2,SCRUB_O1,SCRUB_O2,SCRUB_G1,SCRUB_G2 "$RUNNER_TEMP/comment.md"; gh pr comment "$PR" --repo "$REPO" --body-file "$RUNNER_TEMP/comment.md"; }
+          S=$(node -e 'try{console.log(String(require(process.argv[1]).summary||"").slice(0,2000).replace(/\n/g," "))}catch{console.log("")}' "$W/decision.json")
+          DEC=$(node -e 'try{console.log(String(require(process.argv[1]).decision||"error").replace(/[^a-z-]/g,"").slice(0,40))}catch{console.log("error")}' "$W/decision.json")
+          count=$(gh api "repos/$REPO/actions/runs/$RUN_ID/artifacts?name=devos-fence-$PR-$ATTEMPT_N-plan" --jq '.total_count' 2>/dev/null || echo "unknown")
+          # A devos/fence-Tnn this run made, still at its start, is removed again when nothing reaches it.
+          drop() {
+            if [ "$CREATED" = "true" ] && [ "$(gh api "repos/$REPO/git/ref/heads/$BR" --jq .object.sha 2>/dev/null)" = "$START" ]; then
+              gh api -X DELETE "repos/$REPO/git/refs/heads/$BR" >/dev/null 2>&1 || true
+            fi
+          }
+          if [ "$DEC" != "revised" ] || [ "$count" != "1" ] || [ ! -f "$W/plan.bundle" ]; then
+            say "Dev OS: $TASK's fence was not written ($DEC). $S"
+            drop
+            exit 0
+          fi
+          set +e
+          node "$T/publish-verify.mjs" plan --kind fence --branch "$BR" --task "$TASK" --out "$OUT" --bundle "$W/plan.bundle" > "$RUNNER_TEMP/plan.log" 2>&1; rc=$?
+          set -e
+          cat "$RUNNER_TEMP/plan.log"
+          if [ "$rc" != "0" ]; then
+            why=$(sed -n 's/^REJECTED: //p' "$RUNNER_TEMP/plan.log" | head -5 | paste -sd ';' -)
+            [ -n "$why" ] || why=$(grep -v '^[[:space:]]*$' "$RUNNER_TEMP/plan.log" | tail -2 | paste -sd ' ' -)
+            say "Dev OS: $TASK's fence was not pushed: ${why:-the check failed} (PR-120). Comment \`/devos fence\` again."
+            drop
+            exit 1
+          fi
+          if [ -f "$W/usage.jsonl" ]; then node "$T/publish-verify.mjs" usage --in "$W/usage.jsonl" --dest "$D/.devos/usage/pending.jsonl"; fi
+          node "$T/usage.mjs" flush --task "$TASK"
+          node "$T/publish-verify.mjs" commit --out "$OUT" --amend
+          # The fence goes only on a branch an open PR still carries: merged meanwhile, it would never reach the task.
+          if [ "$CREATED" != "true" ] && [ -z "$(gh pr list --repo "$REPO" --head "$BR" --state open --json number --jq '.[0].number // empty')" ]; then
+            say "Dev OS: no open pull request carries $BR any more (merged or closed before $TASK's fence was written), so it was not pushed. Comment \`/devos fence\` on that pull request: the fence then goes on a pull request of its own."
+            exit 1
+          fi
+          if ! node "$T/publish-verify.mjs" push --out "$OUT"; then
+            say "Dev OS: $TASK's fence passed the checks but could not be pushed to $BR (it moved meanwhile, or the token cannot push: see the run). Comment \`/devos fence\` again."
+            drop
+            exit 1
+          fi
+          if [ "$CREATED" = "true" ]; then
+            printf 'The project'"'"'s reviewer agent wrote `docs/fences/%s.md` with `/devos fence` on #%s (PR-120): no review had written it.\n\nRead it, then merge: the cycle then starts %s.\n' "$TASK" "$PR" "$TASK" > "$RUNNER_TEMP/fence-body.md"
+            url=$(gh pr create --repo "$REPO" --base "$BASE" --head "$BR" --title "Dev OS: $TASK's fence" --body-file "$RUNNER_TEMP/fence-body.md" --label devos)
+            say "Dev OS: $TASK's fence is written on $url. Read it, then merge it: the cycle then starts $TASK. $S"
+          else
+            say "Dev OS: $TASK's fence is written on $BR (\`docs/fences/$TASK.md\`). Read it, then merge the pull request of $BR: the cycle then starts $TASK. $S"
+          fi
+
   # PR-87: "/devos accept [note]" on a task PR records the owner's acceptance of a task that stopped without a PASS and
   # ticks its row (scripts/devos/accept.mjs). On an open PR it is committed to the task branch, and merging the PR
   # starts the next task. On a PR merged by hand, a pull request from devos/accept-Tnn carries it, into the task's unit
   # when the PR went into one (PR-92), else into main. No agent runs; main's accept.mjs runs over the branch as data.
+  # PR-120: an acceptance writes no next fence; when the next task has none there, fence-prep has the reviewer write it.
   accept:
     if: >-
       github.event_name == 'issue_comment' && github.event.issue.pull_request &&
@@ -734,6 +1003,9 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+    outputs:
+      branch: ${{ steps.pr.outputs.branch }}
+      next_fence: ${{ steps.a.outputs.next_fence }}
     env:
       PR: ${{ github.event.issue.number }}
       REPO: ${{ github.repository }}
@@ -826,13 +1098,17 @@ jobs:
           BASE: ${{ steps.pr.outputs.base }}
           ATTEMPT: ${{ steps.a.outputs.attempt }}
           BY: ${{ github.event.comment.user.login }}
+          NEXT_FENCE: ${{ steps.a.outputs.next_fence }}
         run: |
           record="docs/reviews/$TASK-a$ATTEMPT.md"
+          # PR-120: with no fence for the next task, the reviewer writes it on the same branch first.
+          wait=""
+          [ -z "$NEXT_FENCE" ] || wait=" $NEXT_FENCE has no fence yet, so the project's reviewer agent writes it on $BR now (PR-120): merge once it says the fence is written."
           if [ "$STATE" = "OPEN" ]; then
             gh pr edit "$PR" --repo "$REPO" --remove-label "devos:halted" >/dev/null 2>&1 || true
-            gh pr comment "$PR" --repo "$REPO" --body "Dev OS: $TASK is accepted as attempt $ATTEMPT (\`$record\`), and its row in docs/PHASES.md is ticked on this branch. Merge this PR: the cycle then starts the next task."
+            gh pr comment "$PR" --repo "$REPO" --body "Dev OS: $TASK is accepted as attempt $ATTEMPT (\`$record\`), and its row in docs/PHASES.md is ticked on this branch. Merge this PR: the cycle then starts the next task.$wait"
           else
             printf 'The owner accepted %s with `/devos accept` on #%s (PR-87). This pull request adds `%s` and ticks the row in `docs/PHASES.md`; no attempt was built or reviewed.\n\nMerge it: the cycle then starts the next task.\n' "$TASK" "$PR" "$record" > "$RUNNER_TEMP/accept-body.md"
             url=$(gh pr create --repo "$REPO" --base "$BASE" --head "$BR" --title "Dev OS: $TASK accepted by @$BY" --body-file "$RUNNER_TEMP/accept-body.md" --label devos)
-            gh pr comment "$PR" --repo "$REPO" --body "Dev OS: $TASK is accepted as attempt $ATTEMPT on $url. Merge it: the cycle then starts the next task."
+            gh pr comment "$PR" --repo "$REPO" --body "Dev OS: $TASK is accepted as attempt $ATTEMPT on $url. Merge it: the cycle then starts the next task.$wait"
           fi

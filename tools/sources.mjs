@@ -142,6 +142,7 @@ export const LOCAL = {
     "devos/roles/claude-builder/CLAUDE.md": "E12",
     "scripts/devos/role-env.mjs": "E12, E17, E22h",
     "devos/prompts/blueprint.md": "E06, E15, E18, E23a, E19, E20, E08, E14, E23b1, E23b2b, E23c, E23b3, E23d",
+    "devos/prompts/fence.md": "E99",
     "scripts/guards/design-spec.mjs": "E08",
     "docs/method/DESIGN_METHOD.md": "E08, E14, E23b1, E23b2b, E23b3, E23d",
     "devos/roles/cursor-blueprint/cli.json": "E15",

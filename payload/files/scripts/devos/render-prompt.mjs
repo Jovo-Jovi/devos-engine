@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Render a prompt from devos/prompts/*.md.
-// Usage: node scripts/devos/render-prompt.mjs builder|reviewer|revise Tnn attempt [--out file]
+// Usage: node scripts/devos/render-prompt.mjs builder|reviewer|revise|fence Tnn attempt [--out file]
+// PR-120: fence is the reviewer writing a task's missing fence (/devos fence, or after /devos accept); Tnn is that task.
 //        node scripts/devos/render-prompt.mjs intake - - [--out file]
 // Environment it reads when set: DEVOS_BUILT_MODEL, DEVOS_BUILDER_MODEL, DEVOS_BUILDER_EFFORT, DEVOS_BUILDER_FAST,
 // DEVOS_BUILDER_TOOL, DEVOS_PREVIEW_URL, DEVOS_ISSUE, DEVOS_INTAKE_RESUME, DEVOS_REVIEW_MODE, DEVOS_REVIEW_REASONS, DEVOS_REVIEW_CRITICAL,
@@ -124,8 +125,8 @@ function fill(role, vars) {
 
 if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith("render-prompt.mjs")) {
   const [role, task, attemptRaw] = process.argv.slice(2);
-  if (!["builder", "reviewer", "revise", "intake", "method"].includes(role) || (!["intake", "method"].includes(role) && !/^T\d{2}$/.test(task ?? ""))) {
-    fail("usage: render-prompt.mjs builder|reviewer|revise Tnn attempt | intake|method - - [--out file]", 2);
+  if (!["builder", "reviewer", "revise", "fence", "intake", "method"].includes(role) || (!["intake", "method"].includes(role) && !/^T\d{2}$/.test(task ?? ""))) {
+    fail("usage: render-prompt.mjs builder|reviewer|revise|fence Tnn attempt | intake|method - - [--out file]", 2);
   }
   const text = renderPrompt(role, task, Number(attemptRaw || "1"));
   const oi = process.argv.indexOf("--out");

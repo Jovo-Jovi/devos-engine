@@ -59,7 +59,8 @@ test("resilience.test.mjs (a) /devos accept records the owner's acceptance as th
     writeFileSync(path.join(dir, ".devos", "note.md"), " \nThe badge overlap moves to T03.\n\nCaptures are fine.\n\n");
     const done = accept(["--task", "T02", "--by", "Jovo-Jovi", "--pr", "25", "--note-file", ".devos/note.md", "--date", "2026-11-08"]);
     assert.equal(done.status, 0, done.stdout + done.stderr);
-    assert.equal(done.stdout, "attempt=4\nreview=docs/reviews/T02-a4.md\n");
+    // PR-120: T03 has no fence in this tree, so the acceptance names it for the reviewer to write.
+    assert.equal(done.stdout, "attempt=4\nreview=docs/reviews/T02-a4.md\nnext_fence=T03\n");
     assert.equal(readFileSync(path.join(dir, "docs", "reviews", "T02-a4.md"), "utf8"), [
       "VERDICT: PASS",
       "",
@@ -81,6 +82,14 @@ test("resilience.test.mjs (a) /devos accept records the owner's acceptance as th
     assert.match(guards.stdout, /guard:phases\s+PASS\s+\(3 tasks, 2 PASS\)/);
     const next = spawnSync(process.execPath, ["scripts/devos/next-task.mjs"], { cwd: dir, encoding: "utf8", windowsHide: true, env: { ...process.env, GITHUB_OUTPUT: "" } });
     assert.match(next.stdout, /^task=T03$/m);
+    // PR-120: --next-fence only answers whether the task after this one still lacks its fence.
+    const asked = (task) => accept(["--next-fence", "--task", task]).stdout;
+    assert.equal(asked("T02"), "next=T03\nmissing=true\n");
+    assert.equal(asked("T03"), "next=\nmissing=false\n");
+    mkdirSync(path.join(dir, "docs", "fences"), { recursive: true });
+    writeFileSync(path.join(dir, "docs", "fences", "T03.md"), "# T03\n");
+    assert.equal(asked("T02"), "next=T03\nmissing=false\n");
+    rmSync(path.join(dir, "docs", "fences", "T03.md"));
 
     const refused = (args) => {
       const result = accept(args);
@@ -98,7 +107,7 @@ test("resilience.test.mjs (a) /devos accept records the owner's acceptance as th
     // A runner commit counts as an attempt, as /devos revise counts it.
     git(["commit", "-q", "--allow-empty", "-m", "T01 a5: builder (grok-4.7-high, effort high, fast no)"]);
     const counted = accept(["--task", "T01", "--by", "owner", "--date", "2026-11-08"]);
-    assert.equal(counted.stdout, "attempt=6\nreview=docs/reviews/T01-a6.md\n", counted.stderr);
+    assert.equal(counted.stdout, "attempt=6\nreview=docs/reviews/T01-a6.md\nnext_fence=T02\n", counted.stderr);
     assert.match(readFileSync(path.join(dir, "docs", "reviews", "T01-a6.md"), "utf8"), /stopped at attempt 5 without a PASS, with no review file on this branch, and the owner accepted what its branch holds\.\n\nThe owner gave no note\.\n/);
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

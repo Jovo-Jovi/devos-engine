@@ -109,7 +109,8 @@ test("hygiene.test.mjs (c) the workflows install every tool at its pin, and ever
   assert.equal(count(all["devos-work.yml"], 'bash scripts/devos/install-agent.sh "$DEVOS_BUILDER_TOOL"'), 1);
   assert.equal(count(all["devos-review.yml"], 'bash scripts/devos/install-agent.sh "$TOOL"'), 1);
   // E86b (PR-107): the planners' CLI is installed in their own workflow, devos-intake-planner.yml.
-  assert.equal(count(all["devos-intake-planner.yml"], 'bash scripts/devos/install-agent.sh "$tool"'), 2);
+  // E99 (PR-120): intake, revise and fence.
+  assert.equal(count(all["devos-intake-planner.yml"], 'bash scripts/devos/install-agent.sh "$tool"'), 3);
   assert.equal(count(all["devos-intake.yml"], "install-agent.sh"), 0);
   assert.equal(count(all["devos-second-opinion.yml"], 'bash scripts/devos/install-agent.sh "$TOOL"'), 1);
   for (const file of ["devos-supervisor.yml", "devos-doctor.yml"]) assert.equal(count(all[file], "install-agent.sh"), 0, file);

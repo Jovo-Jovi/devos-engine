@@ -1,5 +1,5 @@
-# The planners (E86b, PR-107): intake plans a request and revise reissues a fence, each the untrusted half of its
-# two jobs (PR-92). Called by devos-intake.yml only, so that GitHub hands the planner's job only the secrets passed
+# The planners (E86b, PR-107): intake plans a request, revise reissues a fence, and fence writes a missing one (PR-120),
+# each the untrusted half of its two jobs (PR-92). Called by devos-intake.yml only, so that GitHub hands the planner's job only the secrets passed
 # here: its tool's keys, which the caller chose by name from main's registry. Its token only reads, and it holds no PAT
 # and no publishing secret. What it makes is handed to its publish job in devos-intake.yml as an artifact; the request's
 # event is the caller's (`github.event`).
@@ -9,7 +9,7 @@ on:
   workflow_call:
     inputs:
       stage:
-        description: "intake or revise"
+        description: "intake, revise or fence"
         type: string
         required: true
       tool:
@@ -25,11 +25,11 @@ on:
         type: boolean
         default: false
       task:
-        description: "revise: the task whose fence is reissued"
+        description: "revise: the task whose fence is reissued; fence: the task whose missing fence is written"
         type: string
         default: ""
       branch:
-        description: "revise: the task's or the unit's branch"
+        description: "revise: the task's or the unit's branch; fence: the branch the fence goes on"
         type: string
         default: ""
       unit:
@@ -318,6 +318,105 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: devos-revise-${{ github.event.issue.number }}-${{ github.run_attempt }}-plan
+          path: ${{ runner.temp }}/planned/
+          retention-days: 7
+          if-no-files-found: warn
+
+  # PR-120: the fence of a task no review wrote (/devos fence, or after /devos accept), on the branch fence-prep named.
+  fence:
+    if: inputs.stage == 'fence'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    # PR-92: not in the cycle's concurrency group (a job waiting there is cancelled by the next cycle run, silently). A
+    # cycle run that moves the branch meanwhile makes publish reject the fence, and the PR is told.
+    permissions:
+      contents: read
+    env:
+      PR: ${{ github.event.issue.number }}
+      REPO: ${{ github.repository }}
+      TASK: ${{ inputs.task }}
+      BR: ${{ inputs.branch }}
+      # PR-63: a role's model from a repository variable (same tool); unset = the configured model.
+      DEVOS_REVIEWER_MODEL: ${{ vars.DEVOS_REVIEWER_MODEL }}
+      DEVOS_REVIEWER_LIGHT_MODEL: ${{ vars.DEVOS_REVIEWER_LIGHT_MODEL }}
+      DEVOS_BUILDER_MODEL: ${{ vars.DEVOS_BUILDER_MODEL }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ inputs.branch }}
+          fetch-depth: 0
+          persist-credentials: false
+      # PR-92: what runs in this job is main's, never the branch's (a method fix's branch holds the builder's scripts):
+      # main's method files are laid over the branch in the working tree before anything runs, never staged or committed.
+      - name: Main's method files over the branch
+        run: |
+          echo "REMOTE_HEAD=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          for p in .github scripts/devos scripts/guards devos devos.config.json CLAUDE.md CLAUDE.local.md .claude .cursor .mcp.json; do
+            rm -rf -- "$p"
+            if git cat-file -e "origin/main:$p" 2>/dev/null; then git archive origin/main -- "$p" | tar -x; fi
+          done
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
+      # E85 (PR-101): the planner is the project's reviewer agent, on its own tool, in a job with no write token.
+      - name: The planner's CLI, at its pin (PR-93)
+        id: pt
+        env:
+          TOOL: ${{ inputs.tool }}
+        run: |
+          # E86b (PR-107): the tool the caller named, whose keys this job holds; main's config still names it.
+          tool=$(node scripts/devos/agents.mjs reviewer --mode deep | sed -n 's/^reviewer_tool=//p')
+          [ "$tool" = "$TOOL" ] || { echo "::error title=Dev OS::the planner is $tool now, but this job holds the keys of $TOOL; run it again"; exit 1; }
+          echo "tool=$tool" >> "$GITHUB_OUTPUT"
+          bash scripts/devos/install-agent.sh "$tool"
+      - name: The runner's identity, for the planner's commit
+        id: who
+        run: |
+          git config user.name "devos-runner"
+          git config user.email "devos-runner@users.noreply.github.com"
+      - name: Reviewer — write the missing fence
+        env:
+          # E86b (PR-107): only the planner's tool's keys, which the caller chose by name; accounts.sh makes them its
+          # account slots. The job holds no PAT and no publishing secret.
+          DEVOS_KEY_1: ${{ secrets.KEY_1 }}
+          DEVOS_KEY_2: ${{ secrets.KEY_2 }}
+          DEVOS_ALT_1: ${{ secrets.ALT_1 }}
+          DEVOS_ALT_2: ${{ secrets.ALT_2 }}
+          DEVOS_CLAUDE_ACCOUNT: ${{ vars.DEVOS_CLAUDE_ACCOUNT || '1' }}
+          DEVOS_CURSOR_ACCOUNT: ${{ vars.DEVOS_CURSOR_ACCOUNT || '1' }}
+          DEVOS_ACCOUNT_SWITCH: ${{ vars.DEVOS_ACCOUNT_SWITCH || 'auto' }}
+        run: |
+          # PR-99: at the reviewer's own effort, as a revision.
+          eff_line=$(GITHUB_OUTPUT=/dev/null node scripts/devos/agents.mjs effort --kind revise) || exit 1
+          EFFORT=$(printf '%s\n' "$eff_line" | sed -n 's/^effort=//p')
+          mkdir -p .devos
+          node scripts/devos/render-prompt.mjs fence "$TASK" 1 --out .devos/fence-prompt.md
+          # PR-53: the project's reviewer agent writes the fence (a revise-stage run, PR-120); a usage limit switches only to
+          # the other Claude account.
+          bash scripts/devos/plan-agent.sh revise .devos/fence-prompt.md devos/schemas/intake.schema.json .devos/fence.json "$EFFORT" 60
+      - name: Guard — revise surface (advisory; publish decides)
+        continue-on-error: true
+        run: node scripts/devos/guard-surfaces.mjs revise
+      - name: Pack the fence
+        id: pack
+        if: always() && steps.who.outcome == 'success'
+        run: |
+          mkdir -p "$RUNNER_TEMP/planned"
+          git add -A -- "docs/fences/$TASK.md"
+          git commit -q -m "$TASK: the planner's fence" || true
+          git bundle create "$RUNNER_TEMP/planned/plan.bundle" "refs/heads/$BR" "^$REMOTE_HEAD" || echo "no fence to hand over"
+          node -e '
+            const fs = require("fs"); let r = {};
+            try { r = JSON.parse(fs.readFileSync(".devos/fence.json", "utf8")); } catch {}
+            const s = r.structured_output || {};
+            fs.writeFileSync(process.env.RUNNER_TEMP + "/planned/decision.json", JSON.stringify({ decision: s.decision || "error", summary: s.summary || "" }));'
+          if [ -f .devos/usage/pending.jsonl ]; then cp .devos/usage/pending.jsonl "$RUNNER_TEMP/planned/usage.jsonl"; fi
+      - name: Hand the fence over
+        if: always() && steps.pack.outcome == 'success'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: devos-fence-${{ github.event.issue.number }}-${{ github.run_attempt }}-plan
           path: ${{ runner.temp }}/planned/
           retention-days: 7
           if-no-files-found: warn
