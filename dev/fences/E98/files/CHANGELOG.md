@@ -11,6 +11,9 @@ Run `git pull` in the engine folder, then `devos upgrade` in a project's folder.
   version, and names them in its note. Only those exact files are kept, never the rest of an earlier glob. Before,
   every later attempt failed `guard:scope` and the task halted, as learn-coptic's T06 did. A branch already stuck
   this way passes again after `devos upgrade`.
+- **Publish refuses a builder's commit that changes a fence, a review or the ledger, even when a later commit undoes
+  it (PR-119).** Before, only the bundle's last tree was checked. `guard:scope` reads the fence's versions only from
+  the branch as it was before the run.
 
 ## 1.14.3 — 2026-12-07
 

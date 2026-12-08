@@ -7,7 +7,9 @@
 // written before PR-58 (no Paths line). PR-77: a task never deletes the README.md its base has. PR-81: the files of
 // the media its `- Media:` line names are the runner's. PR-119: a reissued fence never makes the branch's own work
 // outside: a file an earlier version of the fence allowed, and that the branch changed before the reissue, stays
-// allowed, even when the new `- Paths:` drops it. Only those exact files, never a glob's other files.
+// allowed, even when the new `- Paths:` drops it. Only those exact files, never a glob's other files. The versions
+// are read up to a trusted head only: publish's DEVOS_SCOPE_TRUSTED, or the work job's REMOTE_HEAD (the branch as it
+// was on GitHub, before this run's builder). With neither, as in the local loop, nothing is kept.
 import { execFileSync } from "node:child_process";
 import { exists, read, result, ROOT } from "./lib.mjs";
 import { changedPaths, config, matchesAny } from "../devos/lib.mjs";
@@ -15,15 +17,17 @@ import { fenceMedia, fencePaths, inScope, mediaItems } from "../devos/fence-chec
 import { isMethodFence } from "../devos/skills.mjs";
 
 /**
- * PR-119: the files a reissued fence keeps. Each commit on the branch that changed the fence (oldest first) is a
- * reissue; a file the branch had changed just before it is kept when the version it replaced allowed it, or kept it.
- * The fence's versions on the branch are the runner's own: publish refuses a builder's change to docs/fences/ (PR-90).
+ * PR-119: the files a reissued fence keeps. Each commit up to the trusted head that changed the fence (oldest first) is
+ * a reissue; a file the branch had changed just before it is kept when the version it replaced allowed it, or kept it.
+ * The fence's versions there are the runner's own: publish refuses a bundle with any commit that changes docs/fences/,
+ * even one a later commit undoes (verify (d)), and the bundle under check is past the trusted head.
  */
-export function keptFiles(base, rel, task) {
+export function keptFiles(base, rel, task, trusted = process.env.DEVOS_SCOPE_TRUSTED || process.env.REMOTE_HEAD || "") {
+  if (!trusted) return new Set();
   const git = (args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   let kept = new Set();
   try {
-    const reissues = git(["log", "--format=%H", "--reverse", `${base}..HEAD`, "--", rel]).split(/\s+/).filter(Boolean);
+    const reissues = git(["log", "--format=%H", "--reverse", `${base}..${trusted}`, "--", rel]).split(/\s+/).filter(Boolean);
     for (const commit of reissues) {
       let before = "";
       try { before = git(["show", `${commit}^:${rel}`]); } catch { before = ""; }

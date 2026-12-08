@@ -296,6 +296,9 @@ test("guards-structure.test.mjs (j) guard:scope: a task never deletes the README
 
 test("guards-structure.test.mjs (k) guard:scope keeps what the branch changed under an earlier fence version, and only that (PR-119)", () => {
   const dir = project();
+  const head = () => git(dir, ["rev-parse", "HEAD"]).trim();
+  // The trusted head: publish's DEVOS_SCOPE_TRUSTED, or the work job's REMOTE_HEAD; never one this run's builder made.
+  const scope = (trusted, name = "DEVOS_SCOPE_TRUSTED") => guard(dir, "scope", { TASK: "T07", DEVOS_SCOPE_TRUSTED: "", REMOTE_HEAD: "", [name]: trusted });
   try {
     branch(dir, FENCE("`src/modules/billing/**` · `src/modules/orders/**` · `docs/notes.md`"));
     // Attempt 1 changes three files the fence allows.
@@ -306,30 +309,40 @@ test("guards-structure.test.mjs (k) guard:scope keeps what the branch changed un
     put(dir, { "docs/fences/T07.md": FENCE("`src/modules/billing/**`", "- Fence version: 2\n"), "docs/reviews/T07-a1.md": "VERDICT: FAIL\n" });
     git(dir, ["add", "-A"]);
     git(dir, ["commit", "-q", "-m", "T07 a1: review — FAIL"]);
+    const v2 = head();
     // Attempt 2 edits a kept file again, and adds one under a glob only the earlier version had: that one is outside.
     put(dir, { "src/modules/orders/old.ts": "export const old = 2;\n", "src/modules/orders/new.ts": "export const n = 1;\n" });
     git(dir, ["add", "-A"]);
     git(dir, ["commit", "-q", "-m", "T07 a2: builder"]);
-    assert.deepEqual(guard(dir, "scope", { TASK: "T07" }), {
-      status: "FAIL",
-      findings: ["src/modules/orders/new.ts — outside the Paths of docs/fences/T07.md"],
-      note: "4 changed path(s), 1 Paths entry in docs/fences/T07.md; kept from an earlier version of the fence (PR-119): docs/notes.md, src/modules/orders/old.ts",
-    });
+    const kept = "4 changed path(s), 1 Paths entry in docs/fences/T07.md; kept from an earlier version of the fence (PR-119): docs/notes.md, src/modules/orders/old.ts";
+    assert.deepEqual(scope(v2), { status: "FAIL", findings: ["src/modules/orders/new.ts — outside the Paths of docs/fences/T07.md"], note: kept });
+    assert.deepEqual(scope(v2, "REMOTE_HEAD"), scope(v2));
+    // With no trusted head (the local loop), nothing is kept: as before PR-119.
+    assert.deepEqual(scope("").findings, ["docs/notes.md", "src/modules/orders/new.ts", "src/modules/orders/old.ts"].map((f) => `${f} — outside the Paths of docs/fences/T07.md`));
+    // A version planted past the trusted head, even one a later commit undoes, keeps nothing (publish refuses it too).
+    put(dir, { "docs/fences/T07.md": FENCE("`**`", "- Fence version: 9\n"), "src/backdoor.ts": "x\n" });
+    git(dir, ["add", "-A"]);
+    git(dir, ["commit", "-q", "-m", "planted"]);
+    git(dir, ["checkout", "HEAD~1", "--", "docs/fences/T07.md"]);
+    git(dir, ["commit", "-q", "-am", "undone"]);
+    assert.deepEqual(scope(v2).findings, ["src/backdoor.ts", "src/modules/orders/new.ts"].map((f) => `${f} — outside the Paths of docs/fences/T07.md`));
+    git(dir, ["reset", "-q", "--hard", "HEAD~2"]);
     // A second reissue keeps what the first kept: new.ts was never allowed, so it stays outside.
     put(dir, { "docs/fences/T07.md": FENCE("`src/modules/billing/a.ts`", "- Fence version: 3\n"), "docs/reviews/T07-a2.md": "VERDICT: FAIL\n" });
     git(dir, ["add", "-A"]);
     git(dir, ["commit", "-q", "-m", "T07 a2: review — FAIL"]);
-    assert.deepEqual(guard(dir, "scope", { TASK: "T07" }).findings, ["src/modules/orders/new.ts — outside the Paths of docs/fences/T07.md"]);
+    const v3 = head();
+    assert.deepEqual(scope(v3).findings, ["src/modules/orders/new.ts — outside the Paths of docs/fences/T07.md"]);
     git(dir, ["rm", "-q", "src/modules/orders/new.ts"]);
     git(dir, ["commit", "-q", "-m", "T07 a3: builder"]);
-    assert.deepEqual(guard(dir, "scope", { TASK: "T07" }), {
+    assert.deepEqual(scope(v3), {
       status: "PASS",
       findings: [],
       note: "3 changed path(s), 1 Paths entry in docs/fences/T07.md; kept from an earlier version of the fence (PR-119): docs/notes.md, src/modules/orders/old.ts",
     });
     // A file the branch had not changed before the reissue is not kept, even under the earlier version's glob.
     put(dir, { "src/modules/billing/b.ts": "export const b = 1;\n" });
-    assert.deepEqual(guard(dir, "scope", { TASK: "T07" }).findings, ["src/modules/billing/b.ts — outside the Paths of docs/fences/T07.md"]);
+    assert.deepEqual(scope(v3).findings, ["src/modules/billing/b.ts — outside the Paths of docs/fences/T07.md"]);
   } finally {
     rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
