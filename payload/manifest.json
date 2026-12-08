@@ -1,5 +1,5 @@
 {
-  "engine_version": "1.14.3",
+  "engine_version": "1.14.4",
   "source": {
     "repo": "Jovo-Jovi/devos-control-tower",
     "commit": "a49ca6db268b98d6558077bf3e95b8ae759d91b3"
@@ -350,13 +350,13 @@
     {
       "path": "devos/prompts/reviewer.md",
       "stored": "devos/prompts/reviewer.md",
-      "sha256": "5d6743740969af24567df4616a694edeb56aadde50da8ef51860c0b453529a13",
+      "sha256": "ac48da2f2aaf7f47c2626968af4bd85a4811729facd0c2fd05a6129e494c6ae8",
       "owner": "engine"
     },
     {
       "path": "devos/prompts/revise.md",
       "stored": "devos/prompts/revise.md",
-      "sha256": "92b428b23688bf27f0e08e6cd3d68ac399d769a0fa8fefaa2de6465458ca6464",
+      "sha256": "f32dec666d67521366f09243221e597cacf5cd9792ddf1f6ff42752051784028",
       "owner": "engine"
     },
     {
@@ -1724,7 +1724,7 @@
     {
       "path": "docs/method/AUTOMATION.md",
       "stored": "docs/method/AUTOMATION.md",
-      "sha256": "591c8f56aa38ec362e609d1ba419dea9ef40ff5d08c2c1db6ee50c1b95e460bb",
+      "sha256": "42741549cfa58bf70751aee3cc2eb282aa48bf71e2d3c2fbc8e4d76e2aff8619",
       "owner": "engine"
     },
     {
@@ -1748,7 +1748,7 @@
     {
       "path": "docs/method/PRECEDENTS.md",
       "stored": "docs/method/PRECEDENTS.md",
-      "sha256": "48ffc0005947314ba2a5cce3561b7de0af0cec3ce48153a97dc24ad6074eea94",
+      "sha256": "69076b1017f33c829fc3ab7bb1eeed45e9d6c733992ed1d163cc8b52900b961d",
       "owner": "engine"
     },
     {
@@ -2204,7 +2204,7 @@
     {
       "path": "scripts/guards/scope.mjs",
       "stored": "scripts/guards/scope.mjs",
-      "sha256": "d9ba77bce0bb7e07a923e5b426c86a246a1486f77daa8f8935ab7dea2fafa881",
+      "sha256": "92f1a5035ce1fb8aafb4ca62de089b7d1849832ebf090ff2e6c3538e57c60427",
       "owner": "engine"
     },
     {

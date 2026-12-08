@@ -2,6 +2,16 @@
 
 The notable changes of each DEV_OS Engine release. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.14.4 — 2026-12-08
+
+Run `git pull` in the engine folder, then `devos upgrade` in a project's folder.
+
+- **A reissued fence no longer blocks the work the branch already did (PR-119).** When a review reissues a fence
+  with a narrower `- Paths:` line, `guard:scope` still allows the files the branch had changed under the earlier
+  version, and names them in its note. Only those exact files are kept, never the rest of an earlier glob. Before,
+  every later attempt failed `guard:scope` and the task halted, as learn-coptic's T06 did. A branch already stuck
+  this way passes again after `devos upgrade`.
+
 ## 1.14.3 — 2026-12-07
 
 Run `git pull` in the engine folder, then `devos upgrade` in a project's folder.
