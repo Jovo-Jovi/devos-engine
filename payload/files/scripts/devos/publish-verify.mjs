@@ -10,7 +10,8 @@
 //           and rejects, each with its own line: (a) another ref, or more than one; (b) a head that does not descend
 //           from the task branch on GitHub (or, for a new branch, from main at <sha>); (c) a symbolic link, a
 //           submodule, a .gitmodules or a file over 50 MiB among the changed paths; (d) a change to a method file
-//           (unless main's PHASES row is a method fix), to docs/fences/, docs/reviews/ or docs/PHASES.md; (e) a change
+//           (unless main's PHASES row is a method fix), to docs/fences/, docs/reviews/ or docs/PHASES.md (these three
+//           in any commit of the bundle, even one a later commit undoes, PR-119); (e) a change
 //           outside the builder's surface (main's devos.config.json surfaces, PR-07, PR-81). It compares the bundle
 //           with the merge of the task branch and main that it computes itself, so main's changes are never the
 //           builder's. Accepted: <out>/decide is checked out at the new head, main's method files are laid over it,
@@ -380,6 +381,21 @@ export function verify(a) {
     }
   } catch { reject(`(d) docs/PHASES.md on ${branch} cannot be read`); }
   if (!builder && entries.length) reject(`a run without a builder changed ${entries.length} path(s): ${changed.slice(0, 8).map(q).join(", ")}`);
+  // PR-119: (d) for every commit of the bundle, not only its last tree. Each keeps the runner's files as the run began
+  // (the merge above), so even a change a later commit undoes is refused: guard:scope reads the fence's versions on
+  // the branch, and every version there is the runner's.
+  if (bundleHead) {
+    const seen = new Set(changed.filter(RUNNER_ONLY));
+    const fresh = g(["rev-list", bundleHead, `^${mainSha}`, ...(remoteHead ? [`^${remoteHead}`] : [])], { cwd: repo }).stdout.split(/\s+/).filter(Boolean);
+    for (const commit of fresh) {
+      const names = g(["diff", "--name-only", "--no-renames", "-z", merge, commit, "--", "docs/fences", "docs/reviews", "docs/PHASES.md"], { cwd: repo }).stdout.split("\0").filter(Boolean);
+      for (const p of names) {
+        if (!RUNNER_ONLY(p) || seen.has(p)) continue;
+        seen.add(p);
+        reject(`(d) ${q(p)}: changed in commit ${commit.slice(0, 12)}, though a later commit undoes it; only the reviewer or the runner writes it (PR-119)`);
+      }
+    }
+  }
   if (reasons.length) return finish({ remote_head: remoteHead || null, bundle_sha256: bundleSha256, changed });
 
   // Accepted: the head publish will push.
@@ -463,6 +479,8 @@ export async function guards(a) {
   // No secret, no token and no package manager: only main's guard code over the verified tree's files.
   const env = {
     PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", LANG: "C.UTF-8", TASK: s.task, DEVOS_SCOPE_BASE: s.main_sha,
+    // PR-119: guard:scope reads the fence's versions only up to the branch as it was on GitHub, never the bundle's.
+    DEVOS_SCOPE_TRUSTED: s.remote_head || s.main_sha,
     DEVOS_GUARDS_NO_AUDIT: "1", GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null", GIT_TERMINAL_PROMPT: "0",
   };
   for (const name of ["TMPDIR", "TEMP", "TMP", "SystemRoot", "ComSpec"]) if (process.env[name]) env[name] = process.env[name];

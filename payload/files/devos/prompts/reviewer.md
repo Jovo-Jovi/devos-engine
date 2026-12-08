@@ -192,6 +192,8 @@ publish job takes only your review file and fences, and main's rules decide.
    - **FAIL and attempt < {{MAX_ATTEMPTS}}** → reissue the **whole** fence: overwrite
      `docs/fences/{{TASK}}.md`, increment `Fence version`, fix the defect if it was the fence's own
      (PR-09, say so), and add `### Attempt {{ATTEMPT_NEXT}} focus` listing exactly what must change.
+     Dropping a path from `- Paths:` does not undo the branch's work there: `guard:scope` keeps a file an earlier
+     version of the fence allowed and the branch already changed (PR-119). To undo one, the focus says so.
    - **FAIL and attempt = {{MAX_ATTEMPTS}}** → write nothing else; state what the human must decide.
 6. Change nothing outside `docs/reviews/` and `docs/fences/` (PR-07). Never commit or push.
 7. **Order:** review file, then fence, then your structured answer (the verdict object the output
