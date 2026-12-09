@@ -839,7 +839,7 @@ async function checks(a) {
 
 // ---------- usage records ------------------------------------------------------------------------------------------
 
-const USAGE_STAGES = ["blueprint", "intake", "revise", "builder", "reviewer", "doctor", "supervisor", "media"];
+const USAGE_STAGES = ["blueprint", "intake", "revise", "builder", "builder-fix", "reviewer", "doctor", "supervisor", "media"];
 /** A usage record (PR-52) rebuilt from known fields only; anything else is dropped. */
 export function cleanUsage(line) {
   let r;

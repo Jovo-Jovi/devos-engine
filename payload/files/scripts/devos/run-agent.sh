@@ -7,6 +7,9 @@
 # temporary server error runs again in place, three times at most.
 #   bash scripts/devos/run-agent.sh builder <tool> <model> <effort> <prompt-file> [<model>…]
 # Afterwards .devos/builder-run.env holds code=, used= (the account), accounts=, model= (the one that ran) and outcome=.
+# E97 (PR-121): the runner's one fix turn (fix-turn.mjs) runs it once more with DEVOS_ONE_RUN=1: only <model> on the
+# account DEVOS_ONE_ACCOUNT, no restart in place, no retry on a server error, and a limit ends it without a limit file
+# (nothing is parked). DEVOS_RUN_BASE moves its files (<base>.json, .err, -last.md, -run.env) away from the builder's.
 role="${1:-}"
 tool="${2:-}"
 model="${3:-}"
@@ -20,10 +23,13 @@ if [ ! -f "$prompt" ]; then echo "run-agent: no prompt file '$prompt'" >&2; exit
 
 budget="${DEVOS_BUDGET_MIN:-72}"
 T0=$(date +%s)
-out=".devos/builder.json"
-err=".devos/builder.err"
-last=".devos/builder-last.md"
-envfile=".devos/builder-run.env"
+base="${DEVOS_RUN_BASE:-.devos/builder}"
+one="${DEVOS_ONE_RUN:-}"
+out="$base.json"
+err="$base.err"
+last="$base-last.md"
+envfile="$base-run.env"
+mkdir -p "$(dirname "$base")"
 
 . scripts/devos/accounts.sh
 devos_tool "$tool" || exit 1
@@ -50,6 +56,9 @@ args_for() {
 }
 
 slots=$(devos_slots "$tool" $models)
+if [ -n "$one" ]; then
+  case " $accounts " in *" ${DEVOS_ONE_ACCOUNT:-} "*) slots="$model@$DEVOS_ONE_ACCOUNT" ;; *) slots="$model@${accounts%% *}" ;; esac
+fi
 code=1
 used=""
 used_model="$model"
@@ -76,7 +85,7 @@ for slot in $slots; do
     fi
     code=$?
     why=$(devos_restart "$code")
-    if [ -n "$why" ] && [ -z "$restarted" ] && [ $(( budget - ($(date +%s) - T0) / 60 )) -ge 25 ]; then
+    if [ -z "$one" ] && [ -n "$why" ] && [ -z "$restarted" ] && [ $(( budget - ($(date +%s) - T0) / 60 )) -ge 25 ]; then
       restarted=1
       cp "$err" .devos/logs/builder-stalled.err 2>/dev/null || true
       devos_note "Builder: the ${name} CLI $why; restarted once."
@@ -84,7 +93,7 @@ for slot in $slots; do
       continue
     fi
     # PR-87: a temporary server error (a 5xx, a dropped connection, "retriable") runs again in place, three times at most.
-    if [ "$code" != "0" ] && pause=$(devos_server_wait "$tries") && [ $(( budget - ($(date +%s) - T0) / 60 )) -ge 10 ] && devos_server_error "$out" "$err" "$code"; then
+    if [ -z "$one" ] && [ "$code" != "0" ] && pause=$(devos_server_wait "$tries") && [ $(( budget - ($(date +%s) - T0) / 60 )) -ge 10 ] && devos_server_error "$out" "$err" "$code"; then
       tries=$(( tries + 1 ))
       cp "$err" ".devos/logs/builder-server-$tries.err" 2>/dev/null || true
       devos_note "Builder: the ${name} CLI stopped on a temporary server error; trying again in $pause s ($tries of 3)."
@@ -94,6 +103,12 @@ for slot in $slots; do
     fi
     break
   done
+  if [ -n "$one" ]; then
+    if [ "$code" != "0" ] && devos_limited "$out" "$err" "$code"; then outcome=limited
+    elif [ "$code" != "0" ] && devos_unavailable "$out" "$err" "$code"; then outcome=unavailable
+    else outcome=ran; fi
+    break
+  fi
   if [ "$code" != "0" ] && devos_limited "$out" "$err" "$code"; then
     mkdir -p .devos/limits
     lim=$(devos_limit_file "$tool" "$acc" "$(devos_model_index "$run_model" $models)")
