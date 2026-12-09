@@ -20,10 +20,11 @@ test("action-pins.test.mjs (a) every GitHub action is at its Node 24 release, by
     for (const [, action] of text.matchAll(/^\s*(?:-\s+)?uses:\s+(actions\/\S+ # v\S+)$/gm)) seen[action] = (seen[action] ?? 0) + 1;
   }
   assert.deepEqual(seen, {
-    "actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2": 28,
-    "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0": 19,
-    "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2": 12,
-    "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2": 13,
+    // E99 (PR-120): the fence jobs add 5 checkouts, 4 setup-nodes, an upload and a download.
+    "actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2": 33,
+    "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0": 23,
+    "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2": 13,
+    "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2": 14,
     "actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0": 2,
   });
   const engineCi = readFileSync(path.join(root, ".github", "workflows", "engine-ci.yml"), "utf8");
@@ -40,7 +41,7 @@ test("action-pins.test.mjs (b) setup-node never caches dependencies (PR-94 N3)",
       assert.equal(/\n\s+cache:/.test(step), false, `${file}: ${step}`);
     }
   }
-  assert.equal(n, 19);
+  assert.equal(n, 23);
 });
 
 test("action-pins.test.mjs (c) every download lands where it did on v4.3.0, and a changed digest fails it", () => {
@@ -56,5 +57,5 @@ test("action-pins.test.mjs (c) every download lands where it did on v4.3.0, and 
       else assert.match(step, /\n\s+name: \S/, `${file}: ${step}`);
     }
   }
-  assert.equal(n, 13);
+  assert.equal(n, 14);
 });

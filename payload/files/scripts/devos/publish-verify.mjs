@@ -36,15 +36,18 @@
 //   commit  --out <dir> --message <text> [--amend]               commits the runner's files (reviews, fences, PHASES, usage)
 //   sync    --out <dir> [--remote <url>]                         merges a base (main or the unit) that moved meanwhile
 //   push    --out <dir> [--remote <url>] [--to refs/heads/rescue/…]
-//   plan    --kind intake|revise --branch <intake/issue-N | task/Tnn | devos/unit-Tnn> --base main --base-sha <sha>
+//   plan    --kind intake|revise|fence --branch <intake/issue-N | task/Tnn | devos/unit-Tnn | devos/accept-Tnn |
+//           devos/fence-Tnn> --base main --base-sha <sha>
 //           --out <dir> --message <one line> [--bundle <file>] [--remote <url>] [--task Tnn] [--fresh true]
 //           [--method true]
 //           PR-92: a planning run's bundle (`/devos intake`, a method fix, `/devos revise`), checked like verify's (a)–(c),
 //           then against main's surface for it: an intake plan only within surfaces.intake.allow, adding rows to
 //           docs/PHASES.md without changing one or repeating a number (Phase PM only for a method fix); a revision only
 //           docs/fences/<task>.md, on the task's branch or, for the last task of a unit (/devos revise on its acceptance
-//           PR), on the unit's branch, where publish opens the task's row again. Accepted: the head, committed with
-//           --message on what the planner started from, in <out>/decide, and <out>/verify.json for commit and push.
+//           PR), on the unit's branch, where publish opens the task's row again. PR-120: a fence run only adds
+//           docs/fences/<task>.md, missing until then, on the branch that carries the task before it (task/Tnn,
+//           devos/accept-Tnn) or on devos/fence-<task>. Accepted: the head, committed with --message on what the planner
+//           started from, in <out>/decide, and <out>/verify.json for commit and push.
 //
 // Every git command runs with no system or global configuration, hooks off and no fsmonitor, in a repository this
 // script created. DEVOS_GIT_TOKEN, when set, authenticates https://github.com through an environment header, never in
@@ -531,9 +534,13 @@ export function plan(a) {
   const method = a.method === "true";
   // PR-92: /devos revise on a unit's acceptance PR revises the unit's last task on the unit's branch, and reopens its row.
   const reopen = kind === "revise" && branch === `devos/unit-${task}`;
-  if (!["intake", "revise"].includes(kind)) die("--kind must be intake or revise", 2);
+  if (!["intake", "revise", "fence"].includes(kind)) die("--kind must be intake, revise or fence", 2);
   if (kind === "intake" && !/^intake\/issue-\d{1,7}$/.test(branch)) die("an intake plan's branch is intake/issue-N", 2);
   if (kind === "revise" && (!/^T\d{2}$/.test(task) || (branch !== `task/${task}` && !reopen))) die("a revision's branch is task/<--task>, or devos/unit-<--task> for its unit", 2);
+  // PR-120: a fence run writes the fence of --task on the branch of the task before it, or on devos/fence-<--task>.
+  if (kind === "fence" && (!/^T\d{2}$/.test(task) || !(/^(task\/|devos\/accept-)T\d{2}$/.test(branch) || branch === `devos/fence-${task}`))) {
+    die("a fence run's branch is task/Tnn or devos/accept-Tnn (the task before --task), or devos/fence-<--task>", 2);
+  }
   if (baseName !== "main") die("--base is main: a plan is made on main", 2);
   if (kind === "intake" && !/^[0-9a-f]{40}$/.test(baseSha)) die("--base-sha must be a full commit id", 2);
   if (kind === "intake" && (!message || message.length > 300 || /[\r\n]/.test(message))) die("--message must be one line of at most 300 characters", 2);
@@ -571,7 +578,7 @@ export function plan(a) {
     g(["fetch", "-q", "--no-tags", remote, `+refs/heads/${branch}:refs/devos/remote-branch`], { cwd: repo, auth: true });
     remoteHead = sha(repo, "refs/devos/remote-branch");
   }
-  if (kind === "revise" && !remoteHead) die(`${branch} is not on ${remote}`);
+  if ((kind === "revise" || kind === "fence") && !remoteHead) die(`${branch} is not on ${remote}`);
 
   // (a) one ref, the branch.
   const bundle = a.bundle ? path.resolve(String(a.bundle)) : "";
@@ -596,7 +603,7 @@ export function plan(a) {
   // (b) what the planner started from: the task branch (a revision), the base (a fresh plan), or the plan on GitHub with
   // the base merged in (a resumed plan).
   let from = baseSha;
-  if (kind === "revise") from = remoteHead;
+  if (kind === "revise" || kind === "fence") from = remoteHead;
   else if (!fresh && remoteHead) {
     if (isAncestor(repo, baseSha, remoteHead)) from = remoteHead;
     else {
@@ -605,7 +612,7 @@ export function plan(a) {
       from = commitTree(repo, m.stdout.split(/\r?\n/)[0].trim(), [remoteHead, baseSha], `Merge ${baseName} into ${branch}`);
     }
   }
-  const anchor = kind === "revise" || (!fresh && remoteHead) ? remoteHead : baseSha;
+  const anchor = kind === "revise" || kind === "fence" || (!fresh && remoteHead) ? remoteHead : baseSha;
   if (!isAncestor(repo, anchor, head)) {
     reject(`(b) the bundle's head ${head.slice(0, 12)} does not descend from ${anchor === remoteHead ? `${branch} on GitHub` : `${baseName} at the run's start`}`);
     return finish({ remote_head: remoteHead || null, bundle_sha256: bundleSha256 });
@@ -637,9 +644,16 @@ export function plan(a) {
       else if ((sizes.get(e.newSha) ?? 0) > MAX_FILE) reject(`(c) ${n}: ${sizes.get(e.newSha)} bytes, over the ${MAX_FILE}-byte cap`);
     }
     if (kind === "revise") { if (p !== `docs/fences/${task}.md`) reject(`(e) ${n}: a revision changes only docs/fences/${task}.md`); continue; }
+    if (kind === "fence") { if (p !== `docs/fences/${task}.md`) reject(`(e) ${n}: a fence run writes only docs/fences/${task}.md (PR-120)`); continue; }
     if (!matchesAny(p, allow)) reject(`(e) ${n}: outside the intake surface (devos.config.json surfaces.intake.allow)`);
   }
   if (kind === "revise" && !changed.includes(`docs/fences/${task}.md`)) reject(`(e) the revision did not change docs/fences/${task}.md`);
+  if (kind === "fence") {
+    // PR-120: only a missing fence is written here; an issued one is the reviewer's or the owner's, changed by /devos revise.
+    if (g(["cat-file", "-e", `${remoteHead}:docs/fences/${task}.md`], { cwd: repo, allowFail: true }).status === 0) {
+      reject(`(e) docs/fences/${task}.md is already on ${branch}: a fence run writes a missing fence only (PR-120)`);
+    } else if (!changed.includes(`docs/fences/${task}.md`)) reject(`(e) the fence run did not write docs/fences/${task}.md (PR-120)`);
+  }
   // A plan adds rows to docs/PHASES.md; it never changes one, so no task is ticked, re-scoped or un-gated by planning.
   if (kind === "intake" && changed.includes("docs/PHASES.md")) {
     try {
@@ -675,6 +689,7 @@ export function plan(a) {
     attempt = last + 1;
     text = `${task}: fence reissued for human revision (attempt ${attempt})`;
   }
+  if (kind === "fence") text = `${task}: its fence, written by the reviewer (PR-120)`;
   const commit = headTree === fromTree ? from : commitTree(repo, headTree, [from], text);
   if (baseSha) g(["update-ref", `refs/remotes/origin/${baseName}`, baseSha], { cwd: repo });
   g(["checkout", "-q", "-f", "-B", branch, commit], { cwd: repo });

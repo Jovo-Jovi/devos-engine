@@ -263,7 +263,8 @@ test("usage.test.mjs (g) every agent call in the workflows is recorded", () => {
   // E86b (PR-107): the planners run in devos-intake-planner.yml.
   const intake = read("dot-github/workflows/devos-intake-planner.yml");
   assert.equal(count(intake, "claude -p"), 0);
-  for (const stage of ["intake", "revise"]) assert.equal(count(intake, `bash scripts/devos/plan-agent.sh ${stage} `), 1, stage);
+  // E99 (PR-120): the fence job is a revise-stage run too.
+  for (const [stage, n] of [["intake", 1], ["revise", 2]]) assert.equal(count(intake, `bash scripts/devos/plan-agent.sh ${stage} `), n, stage);
   assert.equal(count(read("scripts/devos/plan-agent.sh"), 'usage.mjs record --stage "$stage"'), 1);
   // E87b (PR-110): the doctor's and the supervisor's second opinions run through plan-agent.sh, in their own job; each
   // run's usage line also goes on the run's summary page, as theirs did (PR-52: nothing of theirs is committed).

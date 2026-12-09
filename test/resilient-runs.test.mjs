@@ -200,3 +200,43 @@ test("resilient-runs.test.mjs (c) the supervisor re-runs a cycle run GitHub's se
     cleanup(s.dir);
   }
 });
+
+test("resilient-runs.test.mjs (d) a missing fence is reported with /devos fence on the PR before it, never re-run (PR-120)", { skip: windows && "a stand-in gh" }, () => {
+  const R = "repos/devtest/demo";
+  const s = supervised({
+    // learn-coptic's T07 (run 47926190928): T06 was accepted with /devos accept, so no review wrote T07's fence.
+    [`api ${R}/actions/runs/301/jobs`]: { jobs: [{ id: 7301, name: "work / work", conclusion: "failure", steps: [{ name: "Check out the task branch (a reissue continues the same branch, PR-03)", conclusion: "failure" }] }] },
+    [`api ${R}/actions/runs/301`]: { id: 301, display_title: "devos T07 · attempt 1", status: "completed", conclusion: "failure", created_at: "2026-12-07T21:44:00Z", updated_at: "2026-12-07T21:48:08Z", html_url: "https://github.com/devtest/demo/actions/runs/301" },
+    "run view 301 --repo devtest/demo --log-failed": "work / work\tCheck out the task branch\t##[error]docs/fences/T07.md does not exist: the reviewer has not issued this fence\n##[error]Process completed with exit code 1.\n",
+    "pr list --repo devtest/demo --head task/T06": "[26]",
+    "api repos/devtest/demo/issues?labels=": [{ number: 50 }],
+    "api repos/devtest/demo/issues/50/comments --paginate": [[]],
+    "api repos/devtest/demo/issues/50/comments -f": {},
+  });
+  try {
+    writeFileSync(path.join(s.dir, "docs", "PHASES.md"), [
+      "| Task | Phase | Station | Name | Risk | Gate | Done | Verdict |", "|---|---|---|---|---|---|---|---|",
+      "| T06 | P02 | J8 | Grammar lessons | 2 | — | [x] | PASS a4 — docs/reviews/T06-a4.md |",
+      "| T07 | P02 | J8 | Pronunciation lessons | 2 | G-Lessons | [ ] | — |", ""].join("\n"));
+    const found = s.sup(["classify", "--run", "301"]).split("\n").filter(Boolean).map((line) => JSON.parse(line));
+    assert.equal(found.length, 1);
+    assert.deepEqual([found[0].kind, found[0].task, found[0].key, found[0].action], ["runner-failure", "T07", "T07:no-fence", "report"]);
+    assert.equal(found[0].cause, "T07 has no fence (docs/fences/T07.md): no review wrote it, because the task before it was accepted with `/devos accept` or passed without writing it");
+    assert.match(found[0].owner_steps, /^- Comment `\/devos fence` on the pull request of T06 \(#26\), open or merged: the project's reviewer agent writes T07's fence there, and T07 starts once that pull request is merged \(PR-120\)\.\n- Or add `docs\/fences\/T07\.md` yourself/);
+    // E99's own wording of the work job's error is the same incident.
+    const sup = path.join(s.dir, ".devos", "supervisor");
+    mkdirSync(sup, { recursive: true });
+    writeFileSync(path.join(sup, "facts.json"), JSON.stringify({ task_prs: [], active: [] }));
+    writeFileSync(path.join(sup, "incidents.json"), JSON.stringify([{ id: "runner-failure-T07-1", url: "https://github.com/devtest/demo/actions/runs/301", ...found[0] }]));
+    s.sup(["act", "--issue", "50"]);
+    const calls = readFileSync(path.join(s.bin, "calls.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
+    assert.equal(calls.some((c) => c[0] === "run" && (c[1] === "rerun" || c[1] === "view" && c.includes("--log-failed") === false)), false);
+    assert.equal(calls.some((c) => c[0] === "workflow" && c[1] === "run"), false);
+    const body = calls.filter((c) => c.includes("-f")).map((c) => c.find((a) => a.startsWith("body=")).slice(5)).pop();
+    for (const part of ["**What I did:** nothing re-run and no AI asked: running again never writes a missing fence", "Comment `/devos fence` on the pull request of T06 (#26)"]) {
+      assert.equal(body.includes(part), true, part);
+    }
+  } finally {
+    cleanup(s.dir);
+  }
+});

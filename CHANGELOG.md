@@ -2,6 +2,20 @@
 
 The notable changes of each DEV_OS Engine release. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.14.5 — 2026-12-08
+
+Run `git pull` in the engine folder, then `devos upgrade` in a project's folder.
+
+- **No task waits for a fence nobody will write (PR-120).** Only a PASS writes the next task's fence, so after
+  `/devos accept` the next task had none, and the cycle stopped on it with no way forward, as learn-coptic's T07 did.
+  `/devos accept` now has the project's reviewer agent write the next task's fence on the same branch when it is
+  missing. On a task PR, open or merged, the new `/devos fence` does the same by hand: after a merge, the fence comes
+  on a pull request of its own. Merging the PR that carries the fence starts the task.
+- **A missing fence is reported with its remedy, never re-run.** The work job's error names `/devos fence`, and the
+  supervisor reports it with the steps instead of re-running it twice as an environment failure.
+- **A stuck project:** after `devos upgrade`, comment `/devos fence` on the pull request of the task before the one
+  that has no fence.
+
 ## 1.14.4 — 2026-12-08
 
 Run `git pull` in the engine folder, then `devos upgrade` in a project's folder.

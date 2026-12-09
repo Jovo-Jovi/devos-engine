@@ -196,7 +196,7 @@ const fenceChanged = changedPaths().filter((p) => p.startsWith("docs/fences/"));
 if (verdict === "PASS") {
   if (next && !existsSync(P(`docs/fences/${next.task}.md`))) {
     notes.push(`PASS but docs/fences/${next.task}.md was not written; the cycle cannot continue on its own`);
-    finish("PASS", "human_gate", { summary: structured.summary, fence: null, human: `Write or request the fence for ${next.task}, then re-run the cycle.` });
+    finish("PASS", "human_gate", { summary: structured.summary, fence: null, human: `Comment \`/devos fence\` on this pull request: the project's reviewer agent writes ${next.task}'s fence on this branch (PR-120). Then merge it.` });
   }
   // PR-17: a schema change always stops for the human, whatever the task's risk or gate. Merging it
   // is what lets the next production deploy apply the migration.

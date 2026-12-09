@@ -222,8 +222,8 @@ test("two-jobs.test.mjs S6c no AI call runs in a job that holds a write token, t
     }
   }
   // The AI jobs: the builder, the review, the two planners and the second opinions (E87b: one job for both).
-  // E86b (PR-107): the planners run in devos-intake-planner.yml.
-  assert.deepEqual(checked.sort(), ["devos-intake-planner.yml:intake", "devos-intake-planner.yml:revise", "devos-review.yml:review", "devos-second-opinion.yml:opinion", "devos-work.yml:work"]);
+  // E86b (PR-107): the planners run in devos-intake-planner.yml. E99 (PR-120): the fence planner, read-only as the others.
+  assert.deepEqual(checked.sort(), ["devos-intake-planner.yml:fence", "devos-intake-planner.yml:intake", "devos-intake-planner.yml:revise", "devos-review.yml:review", "devos-second-opinion.yml:opinion", "devos-work.yml:work"]);
 });
 
 test("two-jobs.test.mjs S6d the review job hands publish its review file and fences, and the two jobs agree on the verified tree, never on a commit (E85b)", { skip: windows && "the steps are bash" }, () => {
