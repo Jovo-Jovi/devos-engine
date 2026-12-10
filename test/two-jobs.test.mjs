@@ -737,6 +737,11 @@ test("two-jobs.test.mjs the builder's outcome is held to main's limits, and its 
   assert.equal(boundState({ ...base, claimed: "continue", slice: 4 }).state, "error");
   assert.equal(boundState({ ...base, claimed: "continue", exit: "0" }).state, "error");
   assert.equal(boundState({ ...base, claimed: "continue", exit: "0", stages: 3, stage: 2 }).state, "continue");
+  // E102: which of the two a continuation is, for the comment's headline.
+  assert.equal(boundState({ ...base, claimed: "continue" }).why, "time slice 2 of 4 used");
+  assert.equal(boundState({ ...base, claimed: "continue", exit: "0", stages: 3, stage: 2 }).why, "stage 2 of 3 done");
+  assert.equal(boundState({ ...base, claimed: "continue", slice: 4 }).why, "");
+  assert.equal(boundState({ ...base, claimed: "switch" }).why, "");
   assert.equal(boundState({ ...base, claimed: "switch" }).state, "switch");
   assert.equal(boundState({ ...base, claimed: "switch", picked: "claude-sonnet" }).state, "quota");
   assert.equal(boundState({ ...base, claimed: "PASS" }).state, "error");

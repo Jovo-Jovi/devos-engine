@@ -188,7 +188,7 @@
     {
       "path": ".github/workflows/devos-cycle.yml",
       "stored": "dot-github/workflows/devos-cycle.yml",
-      "sha256": "efb0f481664e1a7141dcb0ce19e7cd07dead7a59dccf141979b71679a571c3d3",
+      "sha256": "548f0f5477b9103ad5e847fb24c76f4217807473e70f8ebb8f3d4009579f5bf1",
       "owner": "engine"
     },
     {
@@ -1970,7 +1970,7 @@
     {
       "path": "scripts/devos/publish-verify.mjs",
       "stored": "scripts/devos/publish-verify.mjs",
-      "sha256": "bcbe82fe8628609b6d417f397509e92885aed4d3f892b1650101eebb68520529",
+      "sha256": "ce211be8133c868d5ccf77c215715e5725b732bbdbe89553b2a37ab707b94252",
       "owner": "engine"
     },
     {

@@ -736,10 +736,13 @@ export function plan(a) {
 export function boundState({ claimed, exit, slice, stage, stages, maxSlices, picked, fallback, notBefore, now = Date.now() }) {
   let state = STATES.includes(claimed) ? claimed : "error";
   let note = STATES.includes(claimed) ? "" : `the work job reported no known builder state (${String(claimed).slice(0, 40)})`;
+  // E102: which of the two a continuation is, for the comment's headline: a stage finished, or a time slice used up.
+  let why = "";
   if (state === "continue") {
     const sliceLeft = String(exit) === "124" && slice < maxSlices;
     const stageLeft = stages > 1 && String(exit) === "0" && stage < stages;
     if (!sliceLeft && !stageLeft) { state = "error"; note = `no time slice or stage is left (slice ${slice} of ${maxSlices}, stage ${stage} of ${stages})`; }
+    else why = stageLeft ? `stage ${Number(stage)} of ${Number(stages)} done` : `time slice ${Number(slice)} of ${Number(maxSlices)} used`;
   }
   if (state === "switch" && (!fallback || picked === fallback)) { state = "quota"; note = "the fallback builder is already building, or none is set (PR-76)"; }
   let nb = "";
@@ -747,7 +750,7 @@ export function boundState({ claimed, exit, slice, stage, stages, maxSlices, pic
     const t = Date.parse(String(notBefore ?? ""));
     nb = Number.isFinite(t) && t > now - 3600e3 && t < now + 8 * 86400e3 ? new Date(t).toISOString() : new Date(now + 3600e3).toISOString();
   }
-  return { state, note, not_before: nb };
+  return { state, note, not_before: nb, why };
 }
 
 function state(a) {

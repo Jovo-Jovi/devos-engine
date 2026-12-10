@@ -1,0 +1,7 @@
+{
+  "payload/files/dot-github/workflows/devos-cycle.yml": "efb0f481664e1a7141dcb0ce19e7cd07dead7a59dccf141979b71679a571c3d3",
+  "payload/files/scripts/devos/publish-verify.mjs": "bcbe82fe8628609b6d417f397509e92885aed4d3f892b1650101eebb68520529",
+  "payload/manifest.json": "201b5f0a74305bb8172b9814a2f093b6cb85323622e8877d698a287c19a6dede",
+  "test/remedies.test.mjs": "f4c35502e5cd6487bbd2c013070dd0342ddcb7a375f65e31d64669321c971ee2",
+  "test/two-jobs.test.mjs": "af322c6fb750094da0336931b7160fa0d5c7a5c073f52daf56488e10253c0aa8"
+}
