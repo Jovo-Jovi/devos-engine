@@ -1,7 +1,8 @@
 {
-  "CHANGELOG.md": "56a4cc0267cb1a1a69b7d5e8f514b6c72f494a622943d41ae518e6db432e816c",
-  "README.md": "30bb12b7b9d69db272903f1032c51c7b70f8691fd390d05249f6bf3e4d334532",
-  "package.json": "6be3758ffdbce3f078d049e400b86adc846389d05dc5dd49d39f6830c934b2bf",
-  "payload/manifest.json": "bfc0efe127e563cdbb170316bcee6e6d48944f301cc205293f21c9e9ebb3f21d",
-  "test/version.test.mjs": "8a76a3f2c8a84eb533253a2bbdee66f21165dc6046180d231220f3dfe6506e7d"
+  "CHANGELOG.md": "9a53293e759d53f678db10df0042e2937d4db9574644407219d134fdd7f39c51",
+  "README.md": "aa0511883cbbced4c3e301361b025e200a513a7fea66a01ad958132a9a7cdd6a",
+  "docs/assets/devos-cycle.svg": "52fc937ac048515ba467533821ff92d770608bd5ca86d6db43ace96b22a7cd4b",
+  "package.json": "6ed0db23d5c78ed79213a6717c9c6ec1cc482fd53d7ca96e419feb745e27758a",
+  "payload/manifest.json": "cfdfa3616b90f23ae91c06168c8decb553675da93f0f0a260670bddc7704e73d",
+  "test/version.test.mjs": "6417f93a5f9e5a0f4e66ac1492836d348749c08f9d9120b76a14ee8f5195dfa4"
 }
