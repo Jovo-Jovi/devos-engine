@@ -296,3 +296,36 @@ test("remedies.test.mjs (g) the cycle's three stop comments, run as written, end
     cleanup(dir);
   }
 });
+
+test("remedies.test.mjs (h) a continuation's comment, run as written, names a finished stage or a used time slice, never both (E102)", { skip: windows && "bash" }, () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "devos-remedies-continue-"));
+  try {
+    const bin = path.join(dir, "bin");
+    mkdirSync(bin);
+    writeFileSync(path.join(bin, "gh"), ["#!/usr/bin/env bash", 'echo "$*" >> "$GH_LOG"', ""].join("\n"));
+    chmodSync(path.join(bin, "gh"), 0o755);
+    const decide = path.join(dir, "publish", "decide");
+    mkdirSync(path.join(decide, ".devos"), { recursive: true });
+    const env = { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, GH_LOG: path.join(dir, "gh.log"), T: SCRIPTS, W: path.join(dir, "work-out"),
+      TASK: "T07", ATTEMPT: "1", REPO: "devtest/demo", REVISION: "false", PRN: "31", STATE: "continue", NOTE: "", NOT_BEFORE: "", GITHUB_STEP_SUMMARY: path.join(dir, "summary.md") };
+    const comment = (why) => {
+      const r = spawnSync("bash", ["-c", stepRun("devos-cycle.yml", "Continue (next time slice), park (usage limit) or halt (builder error) without spending a review")], { cwd: decide, encoding: "utf8", env: { ...env, WHY: why } });
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+      return readFileSync(path.join(decide, ".devos", "builder-summary.md"), "utf8");
+    };
+    // learn-coptic's T07: stage 1 of 3 finished in 13 of its 72 minutes, and the old headline read as a time-out.
+    let body = comment("stage 1 of 3 done");
+    assert.ok(body.startsWith("### Dev OS T07 · attempt 1 · builder: **stage 1 of 3 done**\n\nstage 1 of 3 is done: the next run builds stage 2 from the branch (PR-38).\n"), body);
+    assert.equal(/time slice|ran out/.test(body), false, body);
+    body = comment("time slice 2 of 4 used");
+    assert.ok(body.startsWith("### Dev OS T07 · attempt 1 · builder: **time slice 2 of 4 used**\n\nthe builder used its time slice while still working (time slice 2 of 4 used): the next run continues from the branch (PR-38).\n"), body);
+    assert.equal(/finished a stage|stage \d/.test(body), false, body);
+    // Anything else is not shown: the old sentence, under the state's name.
+    body = comment("**x** @someone");
+    assert.ok(body.startsWith("### Dev OS T07 · attempt 1 · builder: **continue**\n\nthe builder ran out of its time slice while still working, or finished a stage"), body);
+    assert.equal(body.includes("@someone"), false, body);
+    assert.equal(readFileSync(env.GH_LOG, "utf8").split("\n").filter((l) => l.startsWith("workflow run devos-cycle.yml")).length, 3);
+  } finally {
+    cleanup(dir);
+  }
+});

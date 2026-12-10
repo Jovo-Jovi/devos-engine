@@ -618,13 +618,19 @@ jobs:
           STATE: ${{ steps.bs.outputs.state }}
           NOTE: ${{ steps.bs.outputs.note }}
           NOT_BEFORE: ${{ steps.bs.outputs.not_before }}
+          WHY: ${{ steps.bs.outputs.why }}
         run: |
           node --input-type=module - > .devos/builder-summary.md <<'EOF'
           import { readFileSync } from "node:fs";
           const { resumeMarker } = await import(`${process.env.T}/limits.mjs`);
           const { TASK: task, ATTEMPT: attempt, STATE: state, NOTE: note, NOT_BEFORE: nb } = process.env;
+          // E102: a continuation names which it was (publish's own reading of the run): a finished stage, or a time slice used up.
+          const why = /^(stage \d+ of \d+ done|time slice \d+ of \d+ used)$/.test(process.env.WHY ?? "") ? process.env.WHY : "";
+          const stage = /^stage (\d+) of (\d+) done$/.exec(why);
           const said = {
-            continue: "the builder ran out of its time slice while still working, or finished a stage: the next run continues from the branch (PR-38)",
+            continue: stage ? `stage ${stage[1]} of ${stage[2]} is done: the next run builds stage ${Number(stage[1]) + 1} from the branch (PR-38)`
+              : why ? `the builder used its time slice while still working (${why}): the next run continues from the branch (PR-38)`
+              : "the builder ran out of its time slice while still working, or finished a stage: the next run continues from the branch (PR-38)",
             switch: "the builder's tool is out of usage until later than a run waits: agents.fallback_builder continues from the branch (PR-76)",
             quota: `the builder's tool is out of usage on every account: the task is parked until ${nb} (UTC) and resumes on its own (PR-12)`,
             error: "the builder failed, or its job did (not a usage limit): the task halts without spending a review (PR-12)",
@@ -632,7 +638,7 @@ jobs:
           let work = "";
           try { work = readFileSync(`${process.env.W}/evidence/builder-summary.md`, "utf8"); } catch { work = ""; }
           work = work.replaceAll("<!--", "&lt;!--").replace(/`{3,}/g, "~~~").slice(0, 6000);
-          const lines = [`### Dev OS ${task} · attempt ${attempt} · builder: **${state}**`, "", `${said}.`, note ? `\nPublish: ${note}.` : ""];
+          const lines = [`### Dev OS ${task} · attempt ${attempt} · builder: **${state === "continue" && why ? why : state}**`, "", `${said}.`, note ? `\nPublish: ${note}.` : ""];
           if (work.trim()) lines.push("", "<details><summary>What the work job reported (its claim, not checked)</summary>", "", "```text", work, "```", "</details>");
           if (state === "quota") lines.push("", resumeMarker(task, Number(attempt), false, nb));
           process.stdout.write(`${lines.join("\n")}\n`);
