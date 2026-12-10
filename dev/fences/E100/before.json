@@ -1,0 +1,10 @@
+{
+  "CHANGELOG.md": "81b5d142b3fa0798d7f1a31fbf7861676b2f18cb1ed0d9c4f0a0a45e4c3f2559",
+  "README.md": "3fb785958dacf89e7100abe528d80d270fa003dc3b19c73e347e1d877100a553",
+  "package.json": "2553b21c5e6a5ee98e81066467f9bee2a460dd78946c90103b9499b62ce5d061",
+  "payload/files/docs/method/AUTOMATION.md": "076081d376ab66cc20ea23e18b8fb6f55274b94bdbf8987c2fa39ee82a06178f",
+  "payload/files/dot-github/workflows/devos-intake.yml": "9a256da9a2be299fa3c1284e73b18460bca0bdd55f7f6107204da4e47e2f37a5",
+  "payload/manifest.json": "71b894db32a0e358df5b4eabfb02470af485804e8da1706035e68eba6053b536",
+  "test/missing-fence.test.mjs": "c1833e47d2cd39082f6d9a5234fbeb54b17a09aff4af532b57736cd752b5a71a",
+  "test/version.test.mjs": "03cb097fe2583b4b5fa9f2dd617aca9a00bf18f8e7e75ec64a8a3237f1a268b9"
+}

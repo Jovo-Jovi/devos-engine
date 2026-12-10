@@ -1,5 +1,5 @@
 {
-  "engine_version": "1.14.5",
+  "engine_version": "1.14.6",
   "source": {
     "repo": "Jovo-Jovi/devos-control-tower",
     "commit": "a49ca6db268b98d6558077bf3e95b8ae759d91b3"
@@ -212,7 +212,7 @@
     {
       "path": ".github/workflows/devos-intake.yml",
       "stored": "dot-github/workflows/devos-intake.yml",
-      "sha256": "9a256da9a2be299fa3c1284e73b18460bca0bdd55f7f6107204da4e47e2f37a5",
+      "sha256": "3ff83e6b3971f075dc9e5a9d053deda63e7900435bbfe3d8d1ec567f539869ec",
       "owner": "engine"
     },
     {
@@ -1730,7 +1730,7 @@
     {
       "path": "docs/method/AUTOMATION.md",
       "stored": "docs/method/AUTOMATION.md",
-      "sha256": "5d5fe84c248c92ef8cfa0d933ce6dce9f8e19a297aef4943077ba2f2a7a87900",
+      "sha256": "4077bc60d51847d0f17a2398bb83e0c704759e6b56c738ad15a53ecacb41fdff",
       "owner": "engine"
     },
     {

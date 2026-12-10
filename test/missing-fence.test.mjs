@@ -64,3 +64,43 @@ test("missing-fence.test.mjs (b) a merged fence starts the task, and every stop 
   }
   assert.match(read("docs/method/PRECEDENTS.md"), /^\| PR-120 \|/m);
 });
+
+// E100: in 1.14.5 a "/devos fence" comment skipped accept, and GitHub skipped fence-resolve and the planner after
+// fence-prep (a job with no status check of its own runs only when every job before it succeeded), so no fence came.
+const jobsOf = (text) => {
+  const body = text.slice(text.search(/^jobs:\s*$/m));
+  const heads = [...body.matchAll(/^ {2}([a-z][a-z0-9_-]*):\s*$/gm)];
+  return heads.map((h, i) => ({ name: h[1], text: body.slice(h.index, i + 1 < heads.length ? heads[i + 1].index : undefined) }));
+};
+const needsOf = (t) => (/^ {4}needs:\s*(.+)$/m.exec(t)?.[1] ?? "").replace(/[[\]]/g, "").split(",").map((s) => s.trim()).filter(Boolean);
+const ifOf = (t) => {
+  const m = /^ {4}if:\s*(.*)$/m.exec(t);
+  if (!m) return "";
+  const more = t.slice(m.index + m[0].length).split("\n").slice(1);
+  const cont = more.slice(0, Math.max(0, more.findIndex((l) => !/^ {6,}\S/.test(l))));
+  return [m[1], ...cont.map((l) => l.trim())].join(" ");
+};
+
+test("missing-fence.test.mjs (c) after a job that runs past skipped jobs, every job in devos-intake.yml states its own status check (E100)", () => {
+  const all = jobsOf(read("dot-github/workflows/devos-intake.yml"));
+  const by = Object.fromEntries(all.map((j) => [j.name, j]));
+  const trapped = [];
+  for (const j of all) {
+    for (const n of needsOf(j.text)) {
+      const runsPast = /always\(\)|failure\(\)|!\s*cancelled\(\)/.test(ifOf(by[n]?.text ?? ""));
+      if (runsPast && !/\b(always|success|failure|cancelled)\(\)/.test(ifOf(j.text))) trapped.push(`${j.name} after ${n}`);
+    }
+  }
+  assert.deepEqual(trapped, []);
+  assert.equal(ifOf(by["fence-resolve"].text), "always() && needs.fence-prep.result == 'success'");
+  assert.equal(ifOf(by.fence.text), "always() && needs.fence-prep.result == 'success' && needs.fence-resolve.result == 'success'");
+});
+
+test("missing-fence.test.mjs (d) a publish job makes the planner's folder before it writes in it, so no plan still gets a comment (E100)", () => {
+  const all = jobsOf(read("dot-github/workflows/devos-intake.yml"));
+  const publishers = all.filter((j) => j.text.includes(`'{"decision":"error"}' > "$W/decision.json"`)).map((j) => j.name);
+  assert.deepEqual(publishers, ["intake-publish", "revise-publish", "fence-publish"]);
+  for (const j of all.filter((x) => publishers.includes(x.name))) {
+    assert.match(j.text, /\n {10}mkdir -p "\$W"\n {10}\[ -f "\$W\/decision\.json" \] \|\| echo/, j.name);
+  }
+});
