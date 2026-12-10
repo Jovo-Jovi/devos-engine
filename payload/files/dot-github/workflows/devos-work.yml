@@ -295,7 +295,10 @@ jobs:
           # PR-52: every builder run (restarts, other accounts, the pool's next agent) is in the usage record. The
           # records stay in .devos/usage/; publish checks them and commits them.
           DEVOS_USAGE_STAGE: builder
+          # E97 (PR-121): the runner's one fix turn replaces Cursor's stop hook here (no second loop); the IDE keeps it.
+          DEVOS_FIX_TURN: runner
         run: |
+          step_t0=$(date +%s)
           . scripts/devos/accounts.sh
           builder_tool="$DEVOS_BUILDER_TOOL"
           accounts=$(devos_accounts "$builder_tool")
@@ -352,6 +355,12 @@ jobs:
           MODEL="${model:-$MODEL}"
           if [ "$MODEL" != "$first_model" ]; then devos_note "Builder: switched to $ran_tool $MODEL (account $used)."
           elif [ "$used" != "${accounts%% *}" ]; then devos_note "Builder: switched to $ran_tool account $used."; fi
+          # E97 (PR-121): one fix turn when the guards are red after a finished last stage, the same for every tool: one
+          # more run of this tool, model and account with the failing lines (15 minutes, no retry, no other slot), then
+          # the guards again. A record only (.devos/fix-turn.json); the checks and the review below are unchanged.
+          node scripts/devos/fix-turn.mjs --task "$TASK" --attempt "$ATTEMPT" --tool "$builder_tool" --model "$MODEL" \
+            --effort "$DEVOS_BUILDER_EFFORT" --account "$used" --code "$code" --outcome "$outcome" --stage "$DEVOS_STAGE" \
+            --stages "$DEVOS_STAGES" --review-only "$REVIEW_ONLY" --left $(( 80 - ($(date +%s) - step_t0) / 60 ))
           echo "model=$MODEL" >> "$GITHUB_OUTPUT"
           echo "exit=$code" >> "$GITHUB_OUTPUT"
           echo "changed=$(git status --porcelain | wc -l | tr -d ' ')" >> "$GITHUB_OUTPUT"

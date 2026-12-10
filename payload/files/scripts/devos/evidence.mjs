@@ -77,6 +77,19 @@ if (existsSync(report)) {
   out.push("## Builder report", "", `- \`docs/reports/${task}.md\`, attempt section: STATUS **${status}**, ${sec.split(/\r?\n/).length} lines. It is a claim: accept its pasted outputs where they agree with this pack.`, "");
 } else out.push("## Builder report", "", `- **Missing**: \`docs/reports/${task}.md\` does not exist.`, "");
 
+// The runner's one fix turn (PR-121): a record of whether it ran and how it ended, never a decision input.
+if (existsSync(P(".devos/fix-turn.json"))) {
+  let f = null;
+  try { f = JSON.parse(readFileSync(P(".devos/fix-turn.json"), "utf8")); } catch { /* shown below */ }
+  if (!f) out.push("## Fix turn (PR-121)", "", "- `.devos/fix-turn.json` could not be read.", "");
+  else {
+    const ran = f.minutes > 0 ? ` · ${f.tool} ${f.model}, account ${f.account}, ${f.minutes} min` : "";
+    out.push("## Fix turn (PR-121)", "", `- **${f.state}**${f.reason ? `: ${f.reason}` : ""}${ran}`, "");
+    if (f.red_before?.length) out.push("Guards red before it:", ...block(f.red_before.join("\n")), "");
+    if (f.red_after?.length) out.push("Guards still red after it:", ...block(f.red_after.join("\n")), "");
+  }
+}
+
 // Data layer
 if (isActive()) {
   out.push("## Data layer (local Supabase of this run)", "");

@@ -19,7 +19,7 @@ const PENDING = path.join(ROOT, ".devos", "usage", "pending.jsonl");
 const DIR = path.join(ROOT, "docs", "usage");
 const SUMMARY = path.join(ROOT, "docs", "USAGE.md");
 const PRICES = path.join(ROOT, "devos", "prices.json");
-export const STAGES = ["blueprint", "intake", "revise", "builder", "reviewer", "doctor", "supervisor", "media"];
+export const STAGES = ["blueprint", "intake", "revise", "builder", "builder-fix", "reviewer", "doctor", "supervisor", "media"];
 
 function flag(name, fallback = "") {
   const index = process.argv.indexOf(`--${name}`);

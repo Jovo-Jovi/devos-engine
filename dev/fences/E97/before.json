@@ -1,0 +1,14 @@
+{
+  "payload/files/docs/method/AUTOMATION.md": "941f163a21224de7fbc70950fcdb042dd1517e1b08798f526fdad561918d7236",
+  "payload/files/docs/method/PRECEDENTS.md": "f52eb8f1a997c3c66319404982a22294d9c01562d07c78b4b5b689536fa1e4e6",
+  "payload/files/dot-cursor/hooks/stop-guards.mjs": "4d9ff41f9dc7bdf098a01feda221959dfd4c504070837f1623e1a301d0d915b2",
+  "payload/files/dot-github/workflows/devos-work.yml": "73d2a2a3d025567bf8d597c89a2927cb43cc3da487e5b1c16a7d851744be0ed2",
+  "payload/files/scripts/devos/evidence.mjs": "ecc610625695ab5d2d55a963a046ad114cf4670c27e62179eb26288142cdafcb",
+  "payload/files/scripts/devos/publish-verify.mjs": "20d732181ccf5b4fcd4c5319d44566a992e49c89d872fdc24acd2154ec132df9",
+  "payload/files/scripts/devos/run-agent.sh": "2a586210e539a7962689c2797e2694f8344ad68a9c8d55a2963b9efc05253778",
+  "payload/files/scripts/devos/usage.mjs": "6e211c03b30ba8f5d7db8260b38abe728b89f076890523787c472881a60b1fdb",
+  "payload/manifest.json": "e34131f9fb3c7d7b67ce354031c3e66a80c4f078fada1796cdfaf3d00ce7a4b8",
+  "test/adopt-files.test.mjs": "138b189eca346f4d12318d2659bafd2b053621ec46a33bb00a7474b069036f44",
+  "test/usage.test.mjs": "718dc97f1e4827069addb8752b39add5839af38a730e03e77bec6f23a7d787e4",
+  "tools/sources.mjs": "cc215d1d27dbcb2c5bce97893b19ef689699d7ebe4d255a41180f072783ab833"
+}
