@@ -2,6 +2,29 @@
 
 The notable changes of each DEV_OS Engine release. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.15.0 — 2026-12-10
+
+Run `git pull` in the engine folder, then `devos upgrade` in a project's folder.
+
+- **Every stop that needs you names its cause and gives you choices (PR-122).** When a run stops and only you can move
+  it on, the comment ends with **Cause** and **What you can do**: one to three choices, the recommended one first. They
+  come from a fixed menu: `/devos accept`, `/devos revise`, `/devos fence`, `/devos approve`, `/devos setup`, run it
+  again, a change request, or one step to do yourself. This covers the supervisor's reports, the gate doctor's comment,
+  a halted or set-up verdict, and the cycle's comments when publish rejects the work or the builder or the runner fails.
+  No report ends with "a person needs to look" any more. The supervisor also posts the choices on the task's pull
+  request and labels it `devos:needs-you`.
+- **A second opinion picks from the menu, and never writes a command.** The reviewer agent's second opinion, for the
+  supervisor and the gate doctor, answers with menu choices only. Its own words stay in one fenced block, where nothing
+  renders as a link or a mention.
+- **A bug fix proves itself (PR-118).** A fence for a defect names its test on a `- Regression:` line. The runner runs
+  that test on the fixed tree, where it must pass, and on the base with only the tests added, where it must fail. The
+  required check `regression` passes only then.
+- **One fix turn when the guards are red (PR-121).** When a builder run finished its last stage but the guards are red,
+  the same tool, model and account get one more run of 15 minutes with the failing lines. It is the same for every
+  tool, runs once and never retries. Its outcome is recorded, and the checks and the review follow as before.
+- **A finished stage no longer reads like a time-out.** After a stage of a staged fence, the comment's headline says
+  `stage 1 of 3 done`; after a used-up time slice, `time slice 2 of 4 used`.
+
 ## 1.14.6 — 2026-12-09
 
 Run `git pull` in the engine folder, then `devos upgrade` in a project's folder.
