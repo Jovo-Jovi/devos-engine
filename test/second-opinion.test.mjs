@@ -142,7 +142,7 @@ test("second-opinion.test.mjs (b) the doctor's second opinion on Cursor, run as 
     // The report the doctor's report job posts reads it as data.
     const report = spawnSync(process.execPath, ["scripts/devos/doctor.mjs", "publish", "--dry-run", "--opinion", path.join(out, "opinion-out", "opinion.json")], { cwd: p.dir, encoding: "utf8", env: { ...process.env, GITHUB_REPOSITORY: "devtest/demo" } });
     assert.equal(report.status, 0, report.stderr);
-    for (const line of ["#### Second opinion (the reviewer agent, `cursor grok-4.7-high`)", "**code**: a type error in src/a.ts:3", "/devos revise Fix the type of x in src/a.ts."]) assert.ok(report.stdout.includes(line), line);
+    for (const line of ["#### Second opinion (the reviewer agent, `cursor grok-4.7-high`)", "Category: code\nCause: a type error in src/a.ts:3", "/devos revise Fix the type of x in src/a.ts."]) assert.ok(report.stdout.includes(line), line);
   } finally {
     cleanup(p.parent);
   }

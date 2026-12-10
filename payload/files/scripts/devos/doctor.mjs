@@ -10,6 +10,10 @@
 //              `devos:needs-you` label, and re-runs a ci run that failed for an environment reason
 //              (once per commit: only when that run is on its first attempt).
 //
+// E101 (PR-122): a comment that needs you opens with the cause (its first blocking item) and one to three choices from
+// the fixed menu (remedies.mjs). The second opinion answers menu ids only, and all its words are shown in one fenced block
+// (as the supervisor's since PR-95); only its revision note leaves it, inside `revise`'s own fenced command.
+//
 // Usage: node scripts/devos/doctor.mjs collect --pr 13
 //        node scripts/devos/doctor.mjs publish [--opinion .devos/doctor/opinion/opinion.json] [--dry-run]
 // Env:   GH_TOKEN, GITHUB_REPOSITORY (owner/repo); optional VERCEL_TOKEN, VERCEL_ORG_ID,
@@ -19,6 +23,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { P, emit, fail } from "./lib.mjs";
+import { choose, optionsBlock, fenced, aiOptions } from "./remedies.mjs";
 
 const direct = process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 const mode = process.argv[2];
@@ -108,13 +113,15 @@ async function collect() {
     const v = (st.statuses ?? []).find((s) => s.context === "devos/verdict");
     if (labels.includes("devos:halted")) {
       add({ key: "verdict", label: "Review verdict", level: "block", state: "halted by the runner",
-        todo: [{ who: "you", text: "Read the runner's last comment on this PR: it names the cause. Fix it, then re-run **devos-cycle** with the task and attempt it gives." }] });
+        todo: [{ who: "you", text: "Read the runner's last comment on this PR: it names the cause. Fix it, then re-run **devos-cycle** with the task and attempt it gives." }],
+        remedies: [{ id: "manual", arg: "Take one of the choices in the runner's last comment on this pull request: it names the cause." }, "revise", "accept"] });
     } else if (labels.includes("devos:quota-wait")) {
       add({ key: "verdict", label: "Review verdict", level: "wait", state: "parked on a usage limit",
         todo: [{ who: "auto", text: "The runner resumes by itself when the limit resets (see its comment for the time). Nothing to do." }] });
     } else if (!v) {
       add({ key: "verdict", label: "Review verdict", level: "block", state: `no verdict on \`${f.short}\``,
-        todo: [{ who: "you", text: `The head commit has no review. If a cycle is running, wait. Otherwise run **Actions → devos-cycle → Run workflow** with task \`${task}\`, the last attempt number, and **review_only** ticked.` }] });
+        todo: [{ who: "you", text: `The head commit has no review. If a cycle is running, wait. Otherwise run **Actions → devos-cycle → Run workflow** with task \`${task}\`, the last attempt number, and **review_only** ticked.` }],
+        remedies: [{ id: "rerun", arg: `**Actions → devos-cycle → Run workflow** with task \`${task}\`, the last attempt number and **review_only** ticked, unless a cycle is running` }] });
     } else if (v.state === "success") {
       add({ key: "verdict", label: "Review verdict", level: "ok", state: v.description, todo: [] });
     } else if (v.state === "pending") {
@@ -264,7 +271,8 @@ async function diagnoseCi(f, ci, add) {
   f.ask_opinion = true;
   const note = `Fix the failing ci check ${failed[0]?.name ?? ""}: ${firstError.split("\n")[0]?.slice(0, 160) ?? "see the ci log"}`;
   add({ key: "ci", label: "ci checks", level: "block", state: `${names} failed`, link: ci.html_url,
-    todo: [{ who: "you", text: `If it is the task's code, comment:\n\n\`\`\`\n/devos revise ${note}\n\`\`\`\nThe reviewer reissues the fence and the builder fixes it. If it looks like a flake, press **Re-run failed jobs** on the [run](${ci.html_url}).` }] });
+    todo: [{ who: "you", text: `If it is the task's code, comment:\n\n\`\`\`\n/devos revise ${note}\n\`\`\`\nThe reviewer reissues the fence and the builder fixes it. If it looks like a flake, press **Re-run failed jobs** on the [run](${ci.html_url}).` }],
+    remedies: [{ id: "revise", arg: note, ai: true }, { id: "rerun", arg: "the failed jobs of the ci run if it looks like a flake" }] });
 }
 
 function deployBypass() {
@@ -377,20 +385,36 @@ async function publish() {
   else if (waits.length) { state = "pending"; headline = "**Wait: the runner is handling it.** The doctor reports again when it finishes."; desc = `Waiting: ${waits.map((w) => w.label).join(", ")}`; }
   else { state = "success"; headline = gate ? "**Ready for your merge.** Merging signs the gate and starts the next task." : "**No blockers.**"; desc = gate ? "Ready for your merge" : "No blockers"; }
 
-  const lines = [MARK, `### Dev OS gate doctor${f.task ? ` · ${f.task}` : ""} · \`${f.short}\``, "", headline, "",
-    "| | Check | State |", "|---|---|---|",
-    ...f.items.map((i) => `| ${ICON[i.level]} | ${i.label} | ${i.link ? `[${i.state}](${i.link})` : i.state} |`), ""];
-  const todos = f.items.flatMap((i) => i.todo.map((t) => ({ ...t, label: i.label })));
-  if (todos.length) {
+  const todos = f.items.flatMap((i) => i.todo.map((t) => ({ ...t, label: i.label, key: i.key })));
+  const needsYou = f.state === "open" && todos.some((t) => t.who === "you") && (blocks.length > 0 || f.items.some((i) => i.level === "warn"));
+  // E101 (PR-122): the cause (the first blocking item you can act on) and one to three choices from the menu.
+  const yours = f.items.filter((i) => ["block", "warn"].includes(i.level) && i.todo.some((t) => t.who === "you"));
+  const cause = needsYou ? yours.find((i) => i.level === "block") ?? yours[0] : null;
+  const opNote = op?.category === "code" && op.revise_note ? String(op.revise_note) : "";
+  let menu = [];
+  if (cause) {
+    const own = (cause.remedies ?? cause.todo.filter((t) => t.who === "you").map((t) => ({ id: "manual", arg: t.text })))
+      .map((o) => (opNote && (o === "revise" || o?.id === "revise") ? { id: "revise", arg: opNote, ai: true } : o));
+    menu = choose([...own, ...aiOptions(op?.options).map((o) => (o.id === "revise" && opNote ? { ...o, arg: opNote } : o))],
+      { here: true, run: cause.link, task: f.task, server: SERVER, repo: REPO }, ["revise", "rerun"]);
+  }
+  const lines = [MARK, `### Dev OS gate doctor${f.task ? ` · ${f.task}` : ""} · \`${f.short}\``, "", headline, ""];
+  if (cause) lines.push(`**Cause:** ${cause.label}: ${cause.state}`, "", optionsBlock(menu), "");
+  lines.push("| | Check | State |", "|---|---|---|",
+    ...f.items.map((i) => `| ${ICON[i.level]} | ${i.label} | ${i.link ? `[${i.state}](${i.link})` : i.state} |`), "");
+  // The cause's own steps are the choices above; every other item's stay here.
+  const rest = todos.filter((t) => !(cause && t.key === cause.key && t.who === "you"));
+  if (rest.length) {
     lines.push("#### What happens next", "");
-    for (const t of todos) lines.push(`- **${t.who === "auto" ? "Automatic" : "You"}** (${t.label}): ${t.text.replace(/\n/g, "\n  ")}`);
+    for (const t of rest) lines.push(`- **${t.who === "auto" ? "Automatic" : "You"}** (${t.label}): ${t.text.replace(/\n/g, "\n  ")}`);
     lines.push("");
   }
   if (op) {
-    lines.push(`#### Second opinion (the reviewer agent${by ? `, \`${by}\`` : ""})`, "", `**${op.category}**: ${op.cause}`, "");
-    if (op.evidence) lines.push(`Evidence: ${op.evidence}`, "");
-    if (op.revise_note && op.category === "code") lines.push("Comment this to have it fixed:", "```", `/devos revise ${op.revise_note}`, "```", "");
-    if (op.human_action) lines.push(`Otherwise: ${op.human_action}`, "");
+    // E101 (PR-122): the second opinion's words, as data: one fenced block, nothing in it renders (as PR-95).
+    lines.push(`#### Second opinion (the reviewer agent${by ? `, \`${by}\`` : ""})`, "", "Unverified: the logs include text the builder wrote.", "",
+      fenced([`Category: ${["code", "environment", "flaky-test", "config", "unknown"].includes(op.category) ? op.category : "unknown"}`,
+        op.cause ? `Cause: ${op.cause}` : "", op.evidence ? `Evidence: ${op.evidence}` : "", op.human_action ? `Otherwise: ${op.human_action}` : "",
+        opNote && !cause ? `To have it fixed, comment:\n/devos revise ${opNote}` : ""].filter(Boolean).join("\n").replace(/\u0000/g, "")), "");
   } else if (f.ask_opinion && f.fork) lines.push("_No second opinion: this pull request comes from a fork, so only the fixed rules check it (PR-110)._", "");
   else if (f.ask_opinion) lines.push("_No second opinion for this run: the reviewer agent gave none (no key, a usage limit or no effort chosen; the doctor run's log says which)._", "");
   const ev = f.evidence.filter(Boolean);
@@ -410,7 +434,6 @@ async function publish() {
   if (state) {
     await ghSafe(`repos/${REPO}/statuses/${f.sha}`, { method: "POST", body: { state, context: "devos/gate", description: desc.slice(0, 139),
       target_url: process.env.GITHUB_RUN_ID ? `${SERVER}/${REPO}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined } });
-    const needsYou = todos.some((t) => t.who === "you") && (blocks.length > 0 || f.items.some((i) => i.level === "warn"));
     await ghSafe(`repos/${REPO}/labels`, { method: "POST", body: { name: "devos:needs-you", color: "d93f0b", description: "The gate doctor found something only a human can do" } });
     if (needsYou) await ghSafe(`repos/${REPO}/issues/${f.pr}/labels`, { method: "POST", body: { labels: ["devos:needs-you"] } });
     else await ghSafe(`repos/${REPO}/issues/${f.pr}/labels/devos%3Aneeds-you`, { method: "DELETE" });

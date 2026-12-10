@@ -12,4 +12,12 @@ Choose exactly one `action` per incident:
 - `setup` — only a person can fix it outside the repository (a secret, a variable, a token permission, an account or dashboard setting): put the exact steps in `owner_steps` (names only, never values).
 - `none` — nothing is wrong any more.
 
+Also choose `options`: one to three ids from this menu, the best first. They are the choices the owner sees, each with its fixed text and command (you write no command yourself):
+- `accept` — accept the task as it is (`/devos accept`), when its work is good enough and only the record stopped it.
+- `revise` — the reviewer reissues the fence with a correction (`/devos revise`); your `note` is its text.
+- `fence` — the reviewer writes a fence that no review wrote (`/devos fence`).
+- `rerun` — run it again, when the cause was passing.
+- `setup` — the owner adds a secret, variable or setting, then comments `/devos setup`.
+- `request` — the owner files a change request, when the plan or a document must change.
+
 Rules: be specific and cite the log line or file that proves the cause. Never propose to merge, push to main, force-push, delete data, weaken a guard or a gate, or handle a secret value. Prefer the smallest action that gets the work moving again. Write `cause` in one short sentence a non-engineer understands, and `explanation` in two or three.

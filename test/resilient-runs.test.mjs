@@ -182,7 +182,8 @@ test("resilient-runs.test.mjs (c) the supervisor re-runs a cycle run GitHub's se
     assert.equal(red.length, 1);
     assert.deepEqual([red[0].kind, red[0].key, red[0].action], ["main-failure", "main:ci:202", "report"]);
     assert.equal(red[0].cause, "the checks on main stop at install: the package manager they use finds no lockfile in the repository (ERR_PNPM_NO_LOCKFILE). This is set-up, not code");
-    assert.match(red[0].owner_steps, /^- If an open task adds the lockfile, its merge makes main green: nothing to do\.\n- Otherwise commit the lockfile/);
+    assert.deepEqual(red[0].options.map((o) => o.id), ["manual"]);
+    assert.match(red[0].options[0].arg, /^If an open task adds the lockfile, its merge makes main green: nothing to do\. Otherwise commit the lockfile/);
     assert.deepEqual(classify(["--run", "203", "--workflow", "ci"]).map((i) => [i.key, i.action]), [["main:ci:203", "rerun-failed"]]);
     // The act: the steps are posted, nothing is re-run, and no AI is asked.
     const sup = path.join(s.dir, ".devos", "supervisor");
@@ -193,7 +194,7 @@ test("resilient-runs.test.mjs (c) the supervisor re-runs a cycle run GitHub's se
     const calls = readFileSync(path.join(s.bin, "calls.jsonl"), "utf8").trim().split("\n").map((line) => JSON.parse(line));
     assert.equal(calls.some((c) => c[0] === "run" && c[1] === "rerun"), false);
     const body = calls.filter((c) => c.includes("-f")).map((c) => c.find((a) => a.startsWith("body=")).slice(5)).pop();
-    for (const part of ["### 🟡 Dev OS supervisor · — · main-failure", "**What happened:** the checks on main stop at install", "**What I did:** nothing re-run and no AI asked: this is set-up, not code (the steps below)", "**Steps for you:**\n- If an open task adds the lockfile"]) {
+    for (const part of ["### 🟡 Dev OS supervisor · — · main-failure", "**Cause:** the checks on main stop at install", "**What I did:** nothing re-run and no AI asked: this is set-up, not code (the choices below)", "**What you can do:**\n1. **Do this step yourself** (recommended): If an open task adds the lockfile"]) {
       assert.equal(body.includes(part), true, part);
     }
   } finally {
@@ -222,7 +223,7 @@ test("resilient-runs.test.mjs (d) a missing fence is reported with /devos fence 
     assert.equal(found.length, 1);
     assert.deepEqual([found[0].kind, found[0].task, found[0].key, found[0].action], ["runner-failure", "T07", "T07:no-fence", "report"]);
     assert.equal(found[0].cause, "T07 has no fence (docs/fences/T07.md): no review wrote it, because the task before it was accepted with `/devos accept` or passed without writing it");
-    assert.match(found[0].owner_steps, /^- Comment `\/devos fence` on the pull request of T06 \(#26\), open or merged: the project's reviewer agent writes T07's fence there, and T07 starts once that pull request is merged \(PR-120\)\.\n- Or add `docs\/fences\/T07\.md` yourself/);
+    assert.deepEqual(found[0].options, [{ id: "fence", arg: "the pull request of T06 (#26), open or merged" }, { id: "manual", arg: "Add `docs/fences/T07.md` yourself on the branch T07 is built from, then run devos-cycle with task=T07." }]);
     // E99's own wording of the work job's error is the same incident.
     const sup = path.join(s.dir, ".devos", "supervisor");
     mkdirSync(sup, { recursive: true });
@@ -233,7 +234,9 @@ test("resilient-runs.test.mjs (d) a missing fence is reported with /devos fence 
     assert.equal(calls.some((c) => c[0] === "run" && (c[1] === "rerun" || c[1] === "view" && c.includes("--log-failed") === false)), false);
     assert.equal(calls.some((c) => c[0] === "workflow" && c[1] === "run"), false);
     const body = calls.filter((c) => c.includes("-f")).map((c) => c.find((a) => a.startsWith("body=")).slice(5)).pop();
-    for (const part of ["**What I did:** nothing re-run and no AI asked: running again never writes a missing fence", "Comment `/devos fence` on the pull request of T06 (#26)"]) {
+    for (const part of ["**What I did:** nothing re-run and no AI asked: running again never writes a missing fence",
+      "**What you can do:**\n1. **Have the reviewer write the missing fence** (recommended): comment `/devos fence` on the pull request of T06 (#26), open or merged",
+      "2. **Do this step yourself**: Add `docs/fences/T07.md` yourself"]) {
       assert.equal(body.includes(part), true, part);
     }
   } finally {

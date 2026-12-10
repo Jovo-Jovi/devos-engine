@@ -403,6 +403,7 @@ export const LOCAL = {
     "scripts/devos/package-manager.mjs": "E89",
     "scripts/devos/regression.mjs": "E96",
     "scripts/devos/fix-turn.mjs": "E97",
+    "scripts/devos/remedies.mjs": "E101",
   },
   removed: {
     ".cursor/rules/10-security-data.mdc": "E03",

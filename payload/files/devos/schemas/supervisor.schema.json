@@ -7,13 +7,14 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "cause", "explanation", "action"],
+        "required": ["id", "cause", "explanation", "action", "options"],
         "additionalProperties": false,
         "properties": {
           "id": { "type": "string" },
           "cause": { "type": "string" },
           "explanation": { "type": "string" },
           "action": { "enum": ["redispatch", "rerun-failed", "revise-continue", "revise-with-note", "method-issue", "request-issue", "setup", "none"] },
+          "options": { "type": "array", "minItems": 1, "maxItems": 3, "items": { "enum": ["accept", "revise", "fence", "rerun", "setup", "request"] } },
           "note": { "type": "string" },
           "owner_steps": { "type": "string" },
           "issue_title": { "type": "string" },

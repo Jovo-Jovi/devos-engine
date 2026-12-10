@@ -17,10 +17,14 @@
 //   setup_wait  FAIL whose only cause is outside the repository (classification SETUP: a secret, a
 //               variable, an account or dashboard setting). Grok cannot fix it, so no retry is spent:
 //               the human gets the steps, and the same attempt is re-reviewed once it is in place (PR-27)
+//
+// E101 (PR-122): every stop that needs you (halt, setup_wait, a PASS with no next fence) ends with its cause and one to
+// three choices from the fixed menu (remedies.mjs), on this pull request.
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { P, config, parsePhases, waitsOnTaskPr, taskAfter, updatePhasesRow, changedPaths, diffPaths, matchesAny, importsGated, emit, fail } from "./lib.mjs";
 import { looksLikeLimit, readText, resumeMarker, earliestNotBefore, agentStats, parseJsonLoose, finishedRun } from "./limits.mjs";
 import { rulesFiles } from "./firebase.mjs";
+import { render } from "./remedies.mjs";
 
 const arg = (n, d = "") => { const i = process.argv.indexOf(`--${n}`); return i >= 0 ? process.argv[i + 1] : d; };
 const task = arg("task");
@@ -55,6 +59,7 @@ function finish(verdict, action, extra = {}) {
     `Review: \`${reviewFile}\` · Fence written: \`${extra.fence ?? "none"}\``,
     agentStats(reviewerJson, run.tool || "claude") ? `\n<sub>Review run: ${agentStats(reviewerJson, run.tool || "claude")}.</sub>` : "",
     extra.human ? `\n**Human attention:** ${extra.human}` : "",
+    extra.options ? `\n${render({ cause: extra.cause, options: extra.options, ctx: { here: true, task, attempt, review_only: extra.review_only === true } })}` : "",
     action === "quota_wait" ? `\n${resumeMarker(task, attempt, true, extra.notBefore)}` : "",
   ].join("\n");
   writeFileSync(P(".devos/verdict-summary.md"), summary);
@@ -157,7 +162,8 @@ if (!structured || !["PASS", "FAIL"].includes(structured.verdict)) {
     });
   }
   notes.push("the reviewer produced no structured verdict; a human must look at the run log");
-  finish("FAIL", "halt", { human: `Reviewer run failed or returned no verdict. Fix the cause, then re-run devos-cycle with task=${task}, attempt=${attempt}, review_only=true (the builder's work is kept).` });
+  finish("FAIL", "halt", { human: `Reviewer run failed or returned no verdict. Fix the cause, then re-run devos-cycle with task=${task}, attempt=${attempt}, review_only=true (the builder's work is kept).`,
+    cause: "the reviewer's run failed or gave no verdict; the builder's work is kept", options: ["rerun"], review_only: true });
 }
 if (structured.task !== task || structured.attempt !== attempt) {
   notes.push(`structured verdict names ${structured.task} a${structured.attempt}, expected ${task} a${attempt}`);
@@ -171,7 +177,8 @@ if (existsSync(P(".devos/surface-warnings.txt"))) {
 let verdict = structured.verdict;
 if (!existsSync(P(reviewFile))) {
   notes.push(`missing ${reviewFile}`);
-  finish("FAIL", "halt", { summary: structured.summary, human: `The reviewer did not write its verdict file. Re-run devos-cycle with task=${task}, attempt=${attempt}, review_only=true.` });
+  finish("FAIL", "halt", { summary: structured.summary, human: `The reviewer did not write its verdict file. Re-run devos-cycle with task=${task}, attempt=${attempt}, review_only=true.`,
+    cause: "the reviewer did not write its verdict file; the builder's work is kept", options: ["rerun"], review_only: true });
 }
 const reviewText = readFileSync(P(reviewFile), "utf8");
 const firstLine = reviewText.split(/\r?\n/).find((l) => l.trim()) ?? "";
@@ -196,7 +203,8 @@ const fenceChanged = changedPaths().filter((p) => p.startsWith("docs/fences/"));
 if (verdict === "PASS") {
   if (next && !existsSync(P(`docs/fences/${next.task}.md`))) {
     notes.push(`PASS but docs/fences/${next.task}.md was not written; the cycle cannot continue on its own`);
-    finish("PASS", "human_gate", { summary: structured.summary, fence: null, human: `Comment \`/devos fence\` on this pull request: the project's reviewer agent writes ${next.task}'s fence on this branch (PR-120). Then merge it.` });
+    finish("PASS", "human_gate", { summary: structured.summary, fence: null, human: `Comment \`/devos fence\` on this pull request: the project's reviewer agent writes ${next.task}'s fence on this branch (PR-120). Then merge it.`,
+      cause: `${task} passed, but ${next.task} has no fence: no review wrote it`, options: ["fence", { id: "manual", arg: `Add \`docs/fences/${next.task}.md\` on this branch yourself, then merge this pull request.` }] });
   }
   // PR-17: a schema change always stops for the human, whatever the task's risk or gate. Merging it
   // is what lets the next production deploy apply the migration.
@@ -226,6 +234,7 @@ if (/\bSETUP\b/.test(cls) && !/HARD FAILURE|FENCE DEFECT|DOC CORRECTION/.test(cl
   finish("FAIL", "setup_wait", {
     summary: structured.summary,
     human: structured.human_attention ?? "A setting outside the repository is missing; the review names it.",
+    cause: "a setting outside the repository is missing (the review names it); no attempt was spent", options: ["setup"],
   });
 }
 
@@ -238,4 +247,5 @@ notes.push(`${task} stopped at its last attempt: comment \`/devos revise <what t
 finish("FAIL", "halt", {
   summary: structured.summary,
   human: structured.human_attention ?? `Attempt ${attempt} of ${cfg.max_attempts} failed. Decide: fix the fence or the code by hand, then run the workflow with task=${task} attempt=1 on a fresh branch, or close the PR.`,
+  cause: `attempt ${attempt} of ${cfg.max_attempts} failed, the last one`, options: ["revise", "accept"],
 });
