@@ -504,10 +504,13 @@ jobs:
           const { TASK: task, ATTEMPT: attempt, RUN_URL: run } = process.env;
           process.stdout.write([`### Dev OS ${task} · attempt ${attempt} · rejected before review`, "",
             "The publish job did not accept the work job's bundle, so nothing was pushed and no review ran (PR-90):", "",
-            ...reasons.map((r) => `- ${code(r)}`), "", `Run: ${run}. The task stops here: fix the cause, then re-run devos-cycle with task=${task}.`, ""].join("\n"));
+            ...reasons.map((r) => `- ${code(r)}`), "", `Run: ${run}. The task stops here.`, ""].join("\n"));
           EOF
-          cat "$RUNNER_TEMP/rejected.md" >> "$GITHUB_STEP_SUMMARY"
           PRN=$(gh pr list --repo "$REPO" --head "$BR" --state open --json number --jq '.[0].number // empty')
+          # E101 (PR-122): the cause and your choices, from the fixed menu.
+          node "$T/remedies.mjs" render --cause "publish did not accept the work job's bundle (the reasons above), so nothing was pushed" \
+            --option rerun --option revise --pr "$PRN" --task "$TASK" --run "$RUN_URL" >> "$RUNNER_TEMP/rejected.md" || true
+          cat "$RUNNER_TEMP/rejected.md" >> "$GITHUB_STEP_SUMMARY"
           if [ -n "$PRN" ]; then
             gh pr comment "$PRN" --repo "$REPO" --body-file "$RUNNER_TEMP/rejected.md" || true
             gh pr edit "$PRN" --repo "$REPO" --add-label "devos:halted" || true
@@ -634,6 +637,13 @@ jobs:
           if (state === "quota") lines.push("", resumeMarker(task, Number(attempt), false, nb));
           process.stdout.write(`${lines.join("\n")}\n`);
           EOF
+          if [ "$STATE" = "error" ]; then
+            # E101 (PR-122): the cause and your choices, from the fixed menu.
+            printf '\n' >> .devos/builder-summary.md
+            node "$T/remedies.mjs" render --cause "the builder failed, or its job did (not a usage limit), so no review was spent" \
+              --option rerun --option revise --pr "$PRN" --task "$TASK" --attempt "$ATTEMPT" $([ "$REVISION" = "true" ] && echo --revision) \
+              --run "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> .devos/builder-summary.md || true
+          fi
           gh pr comment "$PRN" --repo "$REPO" --body-file .devos/builder-summary.md
           cat .devos/builder-summary.md >> "$GITHUB_STEP_SUMMARY"
           if [ "$STATE" = "continue" ]; then
@@ -1064,7 +1074,11 @@ jobs:
             exit 0
           fi
           gh pr edit "${PRN:-$BR}" --repo "$REPO" --add-label "devos:halted" 2>/dev/null || true
-          gh pr comment "${PRN:-$BR}" --repo "$REPO" --body "Dev OS runner stopped on a failure in run $RUN_URL. Nothing was merged. Fix the cause, then re-run devos-cycle with task=$TASK attempt=$ATTEMPT." 2>/dev/null || true
+          # E101 (PR-122): the cause and your choices, from the fixed menu; the supervisor names the exact cause from the log.
+          { echo "Dev OS runner stopped on a failure in run $RUN_URL. Nothing was merged."; echo
+            node "$T/remedies.mjs" render --cause "a runner failure (the work job, a missing secret or fence, or a push); the supervisor reads its log and names the exact cause" \
+              --option rerun --option revise --pr "${PRN:-}" --task "$TASK" --attempt "$ATTEMPT" --run "$RUN_URL" || true; } > "$RUNNER_TEMP/runner-failure.md"
+          gh pr comment "${PRN:-$BR}" --repo "$REPO" --body-file "$RUNNER_TEMP/runner-failure.md" 2>/dev/null || true
           [ -n "${PRN:-}" ] && gh workflow run devos-doctor.yml --repo "$REPO" --ref main -f pr="$PRN" 2>/dev/null || true
 
   # PR-61: the only job with the OIDC permission. It runs no agent: it asks the DEV_OS registry to link this

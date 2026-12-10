@@ -23,9 +23,15 @@
 // proposed: the report shows its exact text and nothing is posted until you reply `/devos approve <id>`. Its text never
 // carries HTML, so it cannot hide a marker; only this workflow's own comments are read as the supervisor's history, and
 // of each, only its last marker.
+//
+// E101 (PR-122): every report that stops with you names its cause and one to three choices from the fixed menu
+// (remedies.mjs), never a dead end with no choice after it. A rule names its choices; the second opinion
+// answers menu ids only (`options`). When the incident has a task pull request, the same cause and choices are posted
+// there once, and it is labelled devos:needs-you.
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { P, config, parsePhases, nextOpenTask, isMethodRow, emit } from "./lib.mjs";
+import { choose, optionsBlock, aiOptions } from "./remedies.mjs";
 
 const argv = process.argv.slice(2);
 const cmd = argv[0] || "scan";
@@ -278,17 +284,18 @@ function detect(facts) {
     if (facts.event.workflow === "ci" && !outside && LOCKFILE_RE.test(f.tail)) {
       add({ ...base, key: `main:ci:${run}`, action: "report",
         cause: `the checks on main stop at install: the package manager they use finds no lockfile in the repository (${f.tail.match(LOCKFILE_RE)[0]}). This is set-up, not code`,
-        owner_steps: "- If an open task adds the lockfile, its merge makes main green: nothing to do.\n- Otherwise commit the lockfile of the package manager the checks use (`stack.package_manager` in devos/project.json; npm: package-lock.json, pnpm: pnpm-lock.yaml, yarn: yarn.lock, bun: bun.lock), on a branch with a pull request." });
+        options: [{ id: "manual", arg: "If an open task adds the lockfile, its merge makes main green: nothing to do. Otherwise commit the lockfile of the package manager the checks use (`stack.package_manager` in devos/project.json; npm: package-lock.json, pnpm: pnpm-lock.yaml, yarn: yarn.lock, bun: bun.lock), on a branch with a pull request." }] });
     } else if (facts.event.workflow === "ci" && !outside && checkLines(f.tail, "MISSING").length) {
       const missing = checkLines(f.tail, "MISSING"), failing = checkLines(f.tail, "FAIL");
       add({ ...base, key: `main:ci:${run}`, action: "report",
         cause: `the checks on main need ${missing.length === 1 ? "a script" : "scripts"} package.json does not have (${missing.join(", ")})${failing.length ? `, and ${failing.join(", ")} ${failing.length === 1 ? "fails" : "fail"}` : ""}. An adopted project's checks stay red until a task adds them (PR-100). This is set-up, not a run to diagnose`,
-        owner_steps: "- If an open task or plan adds them, its merge makes main green: nothing to do.\n- Otherwise ask for them with a change request (the Dev OS change request form): the scripts the checks need, and the fixes that make them pass." });
+        options: [{ id: "request", arg: "the scripts the checks need, and the fixes that make them pass" }, { id: "manual", arg: "If an open task or plan adds them, its merge makes main green: nothing to do." }] });
     } else if (facts.event.workflow === "ci") {
       add({ ...base, key: `main:ci:${run}`, cause: outside ? `the checks on main failed on an outside service (${FONTS_RE.test(f.tail) ? "the Google Fonts download" : "the network"}), not on the code` : "", action: outside ? "rerun-failed" : "ask-opinion" });
     } else {
       const untouched = /site was not deployed|the app did not move|before the app moves/i.test(f.tail);
       add({ ...base, key: `main:deploy:${run}`, safe_deploy: outside && untouched, action: outside && untouched ? "rerun-failed" : "report",
+        options: [{ id: "rerun", arg: "devos-deploy (production) once the cause is fixed: the deploy doctor's comment and the run's log say what failed" }],
         cause: `the production deploy failed at "${f.step || f.job || "?"}"${outside ? ` on an outside service (${FONTS_RE.test(f.tail) ? "the Google Fonts download" : "the network"})` : ""}${untouched ? "; the site was not deployed" : ""}` });
     }
   }
@@ -332,7 +339,7 @@ function detect(facts) {
       const where = prev ? `the pull request of ${prev}${pr ? ` (#${pr})` : ""}, open or merged` : "the pull request of the task before it, open or merged";
       add({ ...base, key: `${t}:no-fence`, action: "report", report_note: "nothing re-run and no AI asked: running again never writes a missing fence",
         cause: `${t} has no fence (docs/fences/${t}.md): no review wrote it, because the task before it was accepted with \`/devos accept\` or passed without writing it`,
-        owner_steps: `- Comment \`/devos fence\` on ${where}: the project's reviewer agent writes ${t}'s fence there, and ${t} starts once that pull request is merged (PR-120).\n- Or add \`docs/fences/${t}.md\` yourself on the branch ${t} is built from, then run devos-cycle with task=${t}.` });
+        options: [{ id: "fence", arg: where }, { id: "manual", arg: `Add \`docs/fences/${t}.md\` yourself on the branch ${t} is built from, then run devos-cycle with task=${t}.` }] });
       continue;
     }
     const rescue = (f.tail.match(/saved on branch (rescue\/\S+?)[ .(]/) || [])[1];
@@ -353,7 +360,7 @@ function detect(facts) {
     } else if (ENV_RE.test(f.tail) || /^(Install|Set up|Run actions\/|Supabase CLI|Firebase CLI|Local module services|Check out)/.test(f.step)) {
       add({ ...base, key: `${task}:a${attempt}:env:${f.step}`, cause: `an environment failure in "${f.step}"`, action: "rerun-failed" });
     } else if (/no Cursor key|no Claude|set secret|Setup needed|permission/i.test(f.tail)) {
-      add({ ...base, key: `${task}:setup`, cause: "a missing secret, variable or permission", action: "setup" });
+      add({ ...base, key: `${task}:setup`, cause: "a missing secret, variable or permission", action: "setup", options: ["setup"] });
     } else {
       add({ ...base, key: `${task}:a${attempt}:unknown:${f.step}`, cause: "", action: "ask-opinion" });
     }
@@ -585,6 +592,7 @@ function report(issue, i, outcome) {
   const mark = { key: i.key, kind: i.kind, task: i.task, action: i.action, done: outcome.done, ai: !!i.ai, day: today(), id: i.id, pending: outcome.pending || null };
   const icon = outcome.pending ? "🟠" : outcome.done ? "🟢" : outcome.escalate ? "🔴" : "🟡";
   const p = outcome.pending;
+  const opts = outcome.options ?? [];
   const proposal = !p ? "" : p.kind === "issue"
     ? `\n**Proposed issue (${p.label}), exactly as it would be opened:**\n\n${fenced(`Title: ${p.title}\n\n${p.body}`)}`
     : `\n**Proposed comment on PR #${p.pr}, exactly as it would be posted:**\n\n${fenced(p.kind === "continue" ? p.text : `/devos revise ${p.note} (Approved by the owner from the Dev OS supervisor, ${i.id}.)`)}`;
@@ -592,20 +600,29 @@ function report(issue, i, outcome) {
     `### ${icon} Dev OS supervisor · ${i.task || "—"}${i.attempt ? ` · attempt ${i.attempt}` : ""} · ${i.kind}`,
     "",
     // PR-95 (F1): what the second opinion wrote stays inside one fenced block, so nothing in it renders or notifies anyone.
-    `**What happened:** ${i.ai ? "see the reviewer agent's reading below" : i.cause || "unknown"}${i.url ? ` ([run](${i.url}))` : ""}${i.pr ? ` · PR #${i.pr}` : ""}`,
+    `**Cause:** ${i.ai ? "no fixed rule explains it; see the reviewer agent's reading below" : i.cause || "unknown"}${i.url ? ` ([run](${i.url}))` : ""}${i.pr ? ` · PR #${i.pr}` : ""}`,
     i.ai ? `\n**The reviewer agent's reading of the logs** (\`${i.ai_by}\`; unverified: the logs include text the builder wrote):\n\n${fenced([
       i.cause ? `Cause: ${i.cause}` : "", i.explanation, i.owner_steps ? `Steps it suggests:\n${i.owner_steps}` : "",
     ].filter(Boolean).join("\n\n"))}` : "",
     `\n**What I did:** ${outcome.note}`,
     proposal,
-    outcome.pending ? `\n**Needs your approval:** reply \`/devos approve ${i.id}\` to do it, or \`/devos reject ${i.id}\`.` : "",
-    !i.ai && i.owner_steps ? `\n**Steps for you:**\n${i.owner_steps}` : "",
+    opts.length ? `\n${optionsBlock(opts)}` : "",
+    !i.ai && i.owner_steps && !opts.length ? `\n**Steps for you:**\n${i.owner_steps}` : "",
     "",
     marker(mark),
   ].filter((l) => l !== "");
   const body = lines.join("\n");
   if (DRY || !issue) { console.log(`\n--- report (dry-run) ---\n${body}`); return; }
   gh(["api", `repos/${REPO}/issues/${issue}/comments`, "-f", `body=${body}`], { report: true });
+  // E101 (PR-122): where you look. The task's pull request gets the cause and the choices once (this key is reported
+  // once) and the label devos:needs-you; never the second opinion's reading (a revision it worded stays fenced).
+  if (opts.length && Number.isInteger(Number(i.pr)) && Number(i.pr) > 0) {
+    const cause = i.ai ? "no fixed rule explains it; the reviewer agent's reading is on the supervisor issue" : i.cause || "unknown";
+    const short = [`### ${icon} Dev OS supervisor · ${i.task || "—"}${i.attempt ? ` · attempt ${i.attempt}` : ""}`, "",
+      `**Cause:** ${cause}${i.url ? ` ([run](${i.url}))` : ""}`, "", optionsBlock(opts), "", `The supervisor's report: #${issue}.`].join("\n");
+    gh(["api", `repos/${REPO}/issues/${Number(i.pr)}/comments`, "-f", `body=${short}`], { report: true, allowFail: true });
+    gh(["api", `repos/${REPO}/issues/${Number(i.pr)}/labels`, "-f", "labels[]=devos:needs-you"], { report: true, allowFail: true });
+  }
 }
 // Keys already reported and not acted on (a proposal, an escalation, a diagnosis, setup steps): never
 // reported again. Keys whose fix ran (done) stay open, so a fix that did not work is retried up to
@@ -637,33 +654,42 @@ if (cmd === "scan") {
   const issue = supervisorIssue(Number(opt("issue")) || 0);
   const hist = history(issue);
   const old = reportedKeys(hist);
+  // E101 (PR-122): the choices of a stop: the rule's, then the second opinion's ids, then the fallback; never none.
+  const server = process.env.GITHUB_SERVER_URL || "https://github.com";
+  const ctxOf = (i) => ({ pr: i.pr, issue, run: i.url, task: i.task, attempt: i.attempt, review_only: i.review_only, server, repo: REPO });
+  const fallbackOf = (i) => (i.kind === "halted" ? ["accept", "revise"] : i.pr ? ["revise", "rerun"] : ["rerun"]);
+  const choices = (i, first = []) => choose([...first, ...(i.options ?? []), ...(i.ai_options ?? [])], ctxOf(i), fallbackOf(i));
   for (const i of incidents) {
     if (old.has(i.key)) { console.log(`already reported: ${i.key}`); continue; }
     old.add(i.key);
     if (!i.pr && i.task) i.pr = (facts.task_prs || []).find((p) => p.head === `task/${i.task}`)?.number;
     if (i.action === "ask-opinion") {
       const d = ai.find((a) => a.id === i.id);
-      if (!d) { report(issue, i, { done: false, escalate: true, note: "no rule explains this and no diagnosis was available; a person needs to look at the run" }); continue; }
+      if (!d) { report(issue, i, { done: false, escalate: true, note: "no rule explains this and no diagnosis was available", options: choices(i) }); continue; }
       // PR-94: the diagnosis is data: plain text, bounded, and an action from the fixed list or none.
       Object.assign(i, { ai: true, ai_by: by, cause: aiText(d.cause, 300), explanation: aiText(d.explanation, 2000), owner_steps: aiText(d.owner_steps, 2000),
-        action: AI_ACTIONS.includes(d.action) ? d.action : "escalate", note: aiText(d.note, 1500), issue_title: aiText(d.issue_title, 120), issue_body: aiText(d.issue_body, 6000) });
+        action: AI_ACTIONS.includes(d.action) ? d.action : "escalate", note: aiText(d.note, 1500), issue_title: aiText(d.issue_title, 120), issue_body: aiText(d.issue_body, 6000),
+        // E101 (PR-122): its choices are menu ids, and only those; `revise` takes its note as words, in a fenced block.
+        ai_options: aiOptions(d.options).map((o) => (o.id === "revise" && d.note ? { ...o, arg: d.note } : o)) });
     }
     const seen = hist.filter((h) => h.key === i.key && h.done).length;
     // E85e (PR-104): a set-up cause on main is reported with its steps; nothing is re-run and no AI is asked.
-    if (i.action === "report" && i.owner_steps) {
-      report(issue, i, { done: false, note: i.report_note || "nothing re-run and no AI asked: this is set-up, not code (the steps below)" });
+    if (i.action === "report" && !/:deploy:/.test(i.key)) {
+      report(issue, i, { done: false, note: i.report_note || "nothing re-run and no AI asked: this is set-up, not code (the choices below)", options: choices(i) });
       continue;
     }
     if (i.action === "report") {
-      report(issue, i, { done: false, escalate: true, note: "I never re-run a production deploy; the deploy doctor's comment and the run log say what failed. Re-run devos-deploy (production) once it is fixed" });
+      report(issue, i, { done: false, escalate: true, note: "I never re-run a production deploy; the deploy doctor's comment and the run log say what failed", options: choices(i) });
       continue;
     }
     if (i.action === "rerun-failed" && i.kind === "main-failure" && /:deploy:/.test(i.key) && !i.safe_deploy) {
-      report(issue, i, { done: false, escalate: true, note: "a deploy is never re-run by the supervisor" });
+      report(issue, i, { done: false, escalate: true, note: "a deploy is never re-run by the supervisor", options: choices(i, [{ id: "rerun", arg: "devos-deploy (production) once the cause is fixed" }]) });
       continue;
     }
     if (i.action === "setup" || i.action === "none") {
-      report(issue, i, { done: false, note: i.action === "setup" ? "nothing I can change: a secret, variable or permission is missing (see the \"Dev OS: setup needed\" issue)" : "no action needed" });
+      report(issue, i, i.action === "setup"
+        ? { done: false, note: "nothing I can change: a secret, variable or permission is missing (see the \"Dev OS: setup needed\" issue)", options: choices(i, ["setup"]) }
+        : { done: false, note: "no action needed" });
       continue;
     }
     if (["method-issue", "request-issue"].includes(i.action)) {
@@ -672,35 +698,34 @@ if (cmd === "scan") {
       const label = i.action === "method-issue" ? "devos:method" : "devos:request";
       const title = (i.issue_title || `${i.action === "method-issue" ? "Method fix" : "Request"}: ${i.cause}`).slice(0, 120);
       const body = `${i.issue_body || i.explanation || i.cause}\n\n_Proposed by the Dev OS supervisor (${i.kind}, ${i.task || "no task"}) and approved by the owner. The plan it starts still needs your merge._`;
-      report(issue, i, { done: false, pending: { kind: "issue", label, title, body }, note: `proposed an issue (${label}); nothing is opened until you approve it` });
+      report(issue, i, { done: false, pending: { kind: "issue", label, title, body }, note: `proposed an issue (${label}); nothing is opened until you approve it`, options: choices(i, [{ id: "approve", arg: i.id }]) });
       continue;
     }
     if (i.action === "escalate") {
-      report(issue, i, { done: false, escalate: true, note: "the diagnosis named no action the supervisor knows; a person needs to look" });
+      report(issue, i, { done: false, escalate: true, note: "the diagnosis named no action the supervisor knows", options: choices(i) });
       continue;
     }
     if (["revise-with-note", "revise-continue"].includes(i.action) && !i.pr) {
-      report(issue, i, { done: false, escalate: true, note: `wanted "${i.action}" but task/${i.task} has no open pull request` });
+      report(issue, i, { done: false, escalate: true, note: `wanted "${i.action}" but task/${i.task} has no open pull request`, options: choices(i) });
       continue;
     }
     if (i.action === "revise-with-note") {
-      report(issue, i, { done: false, pending: { kind: "revise", pr: i.pr, note: i.note }, note: `proposed a revision of PR #${i.pr}` });
+      report(issue, i, { done: false, pending: { kind: "revise", pr: i.pr, note: i.note }, note: `proposed a revision of PR #${i.pr}`, options: choices(i, [{ id: "approve", arg: i.id }]) });
       continue;
     }
     // PR-94: a continuation the second opinion chose posts a command as you: it waits for your approval too, with fixed words.
     if (i.action === "revise-continue" && i.ai) {
-      report(issue, i, { done: false, pending: { kind: "continue", pr: i.pr, text: continueText(`Approved by the owner from the Dev OS supervisor, ${i.id}`) }, note: `proposed a continuation of PR #${i.pr}` });
+      report(issue, i, { done: false, pending: { kind: "continue", pr: i.pr, text: continueText(`Approved by the owner from the Dev OS supervisor, ${i.id}`) }, note: `proposed a continuation of PR #${i.pr}`, options: choices(i, [{ id: "approve", arg: i.id }]) });
       continue;
     }
     if (seen >= (i.max ?? S.max_auto_per_key)) {
-      report(issue, i, { done: false, escalate: true, note: `the same fix ("${i.action}") already ran ${seen} time(s) for this; I stopped, a person needs to look` });
-      if (i.pr && !DRY) gh(["api", `repos/${REPO}/issues/${i.pr}/labels`, "-f", "labels[]=devos:needs-you"], { allowFail: true });
+      report(issue, i, { done: false, escalate: true, note: `the same fix ("${i.action}") already ran ${seen} time(s) for this; I stopped`, options: choices(i) });
       continue;
     }
     const fn = AUTO[i.action];
-    if (!fn) { report(issue, i, { done: false, escalate: true, note: `no automatic action "${i.action}"; a person needs to look` }); continue; }
+    if (!fn) { report(issue, i, { done: false, escalate: true, note: `no automatic action "${i.action}"`, options: choices(i) }); continue; }
     let out;
-    try { out = fn(i, facts); } catch (e) { out = { done: false, escalate: true, note: `the fix failed: ${String(e.message).slice(0, 300)}` }; }
+    try { out = fn(i, facts); } catch (e) { out = { done: false, escalate: true, note: `the fix failed: ${String(e.message).slice(0, 300)}`, options: choices(i) }; }
     if (out.done || out.escalate) report(issue, i, out);
     else console.log(`deferred: ${i.key}: ${out.note}`);
   }
@@ -712,7 +737,7 @@ if (cmd === "scan") {
   const r = api(`repos/${REPO}/actions/runs/${runId}`);
   const facts = { event: { workflow, conclusion: r.conclusion, run: String(runId) }, active: [], task_prs: [], intake_prs: [], rescues: [], next_task: null,
     runs: workflow === "devos-cycle" ? [{ id: r.id, title: r.display_title, status: r.status, conclusion: r.conclusion, created: r.created_at, updated: r.updated_at, url: r.html_url }] : [] };
-  for (const i of detect(facts)) console.log(JSON.stringify({ kind: i.kind, task: i.task, attempt: i.attempt, step: i.step, key: i.key, cause: i.cause, action: i.action, rescue: i.rescue || null, review_only: Boolean(i.review_only), ...(i.max ? { max: i.max } : {}), ...(i.owner_steps ? { owner_steps: i.owner_steps } : {}), ...(i.report_note ? { report_note: i.report_note } : {}) }));
+  for (const i of detect(facts)) console.log(JSON.stringify({ kind: i.kind, task: i.task, attempt: i.attempt, step: i.step, key: i.key, cause: i.cause, action: i.action, rescue: i.rescue || null, review_only: Boolean(i.review_only), ...(i.max ? { max: i.max } : {}), ...(i.owner_steps ? { owner_steps: i.owner_steps } : {}), ...(i.options ? { options: i.options } : {}), ...(i.report_note ? { report_note: i.report_note } : {}) }));
 } else if (cmd === "approve") {
   const body = opt("body"); const m = body.match(/^\/devos (approve|reject) ([A-Za-z0-9-]{1,80})(\s|$)/);
   if (!m) process.exit(0);

@@ -1,0 +1,18 @@
+{
+  "payload/files/devos/prompts/doctor.md": "938b4e73acba31a8ef97984547bac9188535effada74f72c66dd0ce720052e7f",
+  "payload/files/devos/prompts/supervisor.md": "50f9fc7340b6a91dff4f8d66d5722416594b71b9457bb4ea468f2d184c8042d5",
+  "payload/files/devos/schemas/doctor.schema.json": "6ed21854595b8cbdf90cfef6e514e824b3a7565f288557b9c8e936090a7500b8",
+  "payload/files/devos/schemas/supervisor.schema.json": "570232dce6d72a9f65e0e0ca6fd1d01e351d5e3bdd166ae3f2fd9d566ad06157",
+  "payload/files/docs/method/AUTOMATION.md": "4077bc60d51847d0f17a2398bb83e0c704759e6b56c738ad15a53ecacb41fdff",
+  "payload/files/docs/method/PRECEDENTS.md": "5c8c21da39d54ff5bef9a7476092cc338508130e6da226c0688d0780998e7b8e",
+  "payload/files/dot-github/workflows/devos-cycle.yml": "a41e40b4fbf2c8ccf94e04f0aab84eef8f66a9e5d3c910c1f0143442c435a107",
+  "payload/files/scripts/devos/doctor.mjs": "bb918810772256824f382b50d4420fe43cc781f5b7ca6f1e02c5748571d066cd",
+  "payload/files/scripts/devos/supervisor.mjs": "1e9f5583a7b36317c460027035851162991496e67bff3dbc2e9135f26776eb46",
+  "payload/files/scripts/devos/verdict.mjs": "e354012d826091585df7a9b3f43bdef5b8648892a4af35d7b9c4dc3a644f8e0b",
+  "payload/manifest.json": "6ad1528c89b547a7d202374036aede10dd97baf6a70542f8233f787d8314a144",
+  "test/adopt-files.test.mjs": "15882c1e9889ac1c2cfdf963a8a8541150f36b4843aec7a995e80fa741398476",
+  "test/hardening.test.mjs": "622fa288cfe0bc471186dca485ff7bd6fac54ee48a42de474a593f29fb319acb",
+  "test/resilient-runs.test.mjs": "80ff060de8761fbf8fa3d7c09dee1499f0d939f3c14c8a51c54f1b3a73667932",
+  "test/second-opinion.test.mjs": "33dee6c5218389619596da740dde7dc607e325d746b85bbc9631aef7ea85d9e9",
+  "tools/sources.mjs": "baeec980189e616cf4ab1b6036bd05922dc06cd1912cce88e2da794ecdbc7a15"
+}

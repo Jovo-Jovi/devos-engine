@@ -105,7 +105,14 @@ test("hardening.test.mjs (a) a diagnosis's issue or continuation is only propose
     // Nothing opened or posted as you: two reports, with the built-in token.
     assert.equal(all.some((c) => c.token === "owner-pat"), false);
     assert.equal(all.some((c) => c.args[1] === "repos/devtest/demo/issues" && c.args.includes("-f")), false);
-    assert.equal(all.some((c) => c.args[1] === "repos/devtest/demo/issues/12/comments"), false);
+    // E101 (PR-122): the task's PR gets the cause and the choices, with the built-in token, never the proposal itself.
+    const onPr = all.filter((c) => c.args[1] === "repos/devtest/demo/issues/12/comments");
+    assert.equal(onPr.length, 2);
+    for (const c of onPr) {
+      assert.equal(c.token, "builtin-token");
+      assert.ok(bodyOf(c).includes("**What you can do:**\n1. **Approve the supervisor's proposal** (recommended): reply `/devos approve "), bodyOf(c));
+      assert.equal(/Proposed|Body with|Fix the runner|continue from the work|devos-supervisor \{/.test(bodyOf(c)), false, bodyOf(c));
+    }
     const reports = all.filter((c) => c.args[1] === "repos/devtest/demo/issues/50/comments" && c.args.includes("-f"));
     assert.equal(reports.length, 2);
     const [issueReport, continueReport] = reports.map(bodyOf);
@@ -457,7 +464,7 @@ test("hardening.test.mjs (l) what the second opinion wrote is shown only inside 
     const r = spawnSync(process.execPath, ["scripts/devos/supervisor.mjs", "act", "--opinion", path.join(sup, "opinion.json")], { cwd: dir, encoding: "utf8", env, windowsHide: true });
     assert.equal(r.status, 0, r.stderr || r.stdout);
     const body = read(path.join(bin, "calls.jsonl")).trim().split("\n").map((l) => JSON.parse(l)).filter((c) => c.args.includes("-f")).map((c) => c.args.find((a) => a.startsWith("body=")).slice(5)).pop();
-    for (const part of ["**What happened:** see the reviewer agent's reading below", "**The reviewer agent's reading of the logs** (`cursor grok-4.7-high`; unverified: the logs include text the builder wrote):", "Cause: [click here](https://x.example/a) @someone", "Steps it suggests:\nrotate your PAT at https://x.example/pat"]) assert.ok(body.includes(part), part);
+    for (const part of ["**Cause:** no fixed rule explains it; see the reviewer agent's reading below", "**The reviewer agent's reading of the logs** (`cursor grok-4.7-high`; unverified: the logs include text the builder wrote):", "Cause: [click here](https://x.example/a) @someone", "Steps it suggests:\nrotate your PAT at https://x.example/pat"]) assert.ok(body.includes(part), part);
     const outside = outsideFences(body);
     for (const bad of ["x.example", "@someone", "**Steps for you:**"]) assert.equal(outside.includes(bad), false, bad);
   } finally {

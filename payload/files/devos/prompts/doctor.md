@@ -27,4 +27,12 @@ Answer with:
 - `human_action`: for every other category, the single thing the human should do (re-run, set a
   secret, approve the run), or "none".
 
+Also choose `options`: one to three ids from this menu, the best first. They are the choices the owner sees, each with its fixed text and command (you write no command yourself):
+- `accept` — accept the task as it is (`/devos accept`), when its work is good enough and only the record stopped it.
+- `revise` — the reviewer reissues the fence with a correction (`/devos revise`); your `revise_note` is its text.
+- `fence` — the reviewer writes a fence that no review wrote (`/devos fence`).
+- `rerun` — run it again, when the cause was passing.
+- `setup` — the owner adds a secret, variable or setting, then comments `/devos setup`.
+- `request` — the owner files a change request, when the plan or a document must change.
+
 Never claim a check passes or fails without a log line or a file that shows it. Keep it short.
