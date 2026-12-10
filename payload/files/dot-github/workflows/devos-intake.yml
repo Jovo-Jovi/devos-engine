@@ -24,6 +24,10 @@
 #              is (PR-87): its row is ticked with a record of your decision, on the PR's branch, or, after you merged
 #              it by hand, on a pull request of its own. Merging that PR starts the next task.
 #
+#   Fence:     comment "/devos fence" on a task PR (task/Tnn), open or merged, when the next task has no fence (PR-120):
+#              the reviewer writes it on that PR's branch, or on devos/fence-Tnn and a pull request of its own after a
+#              merge. "/devos accept" asks for it by itself when the next task has none. Merging that PR starts the task.
+#
 # Every planning run uses the project's reviewer agent, the one the developer chose (PR-53).
 # A planning run that hits a usage limit keeps its partial plan on intake/issue-N and resumes
 # by itself after the reset (PR-20); "/devos intake resume" continues it by hand.
@@ -316,6 +320,8 @@ jobs:
           SCRUB_G1: ${{ secrets.GEMINI_API_KEY }}
           SCRUB_G2: ${{ secrets.GEMINI_API_KEY_2 }}
         run: |
+          # E100: with no planner artifact the folder does not exist; make it, so this step still tells the PR and cleans up.
+          mkdir -p "$W"
           [ -f "$W/decision.json" ] || echo '{"decision":"error"}' > "$W/decision.json"
           node "$T/scrub.mjs" --names SCRUB_PAT,SCRUB_TOKEN,SCRUB_C1,SCRUB_C2,SCRUB_A1,SCRUB_A2,SCRUB_K1,SCRUB_K2,SCRUB_O1,SCRUB_O2,SCRUB_G1,SCRUB_G2 "$W/decision.json"
           say() { node "$T/scrub.mjs" --names SCRUB_PAT,SCRUB_TOKEN,SCRUB_C1,SCRUB_C2,SCRUB_A1,SCRUB_A2,SCRUB_K1,SCRUB_K2,SCRUB_O1,SCRUB_O2,SCRUB_G1,SCRUB_G2 "$RUNNER_TEMP/comment.md"; }
@@ -668,6 +674,8 @@ jobs:
           SCRUB_G1: ${{ secrets.GEMINI_API_KEY }}
           SCRUB_G2: ${{ secrets.GEMINI_API_KEY_2 }}
         run: |
+          # E100: with no planner artifact the folder does not exist; make it, so this step still tells the PR and cleans up.
+          mkdir -p "$W"
           [ -f "$W/decision.json" ] || echo '{"decision":"error"}' > "$W/decision.json"
           node "$T/scrub.mjs" --names SCRUB_PAT,SCRUB_TOKEN,SCRUB_C1,SCRUB_C2,SCRUB_A1,SCRUB_A2,SCRUB_K1,SCRUB_K2,SCRUB_O1,SCRUB_O2,SCRUB_G1,SCRUB_G2 "$W/decision.json"
           say() { printf '%s\n' "$1" > "$RUNNER_TEMP/comment.md"; node "$T/scrub.mjs" --names SCRUB_PAT,SCRUB_TOKEN,SCRUB_C1,SCRUB_C2,SCRUB_A1,SCRUB_A2,SCRUB_K1,SCRUB_K2,SCRUB_O1,SCRUB_O2,SCRUB_G1,SCRUB_G2 "$RUNNER_TEMP/comment.md"; gh pr comment "$PR" --repo "$REPO" --body-file "$RUNNER_TEMP/comment.md"; }
@@ -830,6 +838,9 @@ jobs:
 
   fence-resolve:
     needs: fence-prep
+    # E100: fence-prep needs accept, which a "/devos fence" comment skips. A job with no status check of its own runs
+    # only when every job before it succeeded, so without always() this job, and the planner after it, were skipped.
+    if: always() && needs.fence-prep.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -858,6 +869,7 @@ jobs:
   # The planner (devos-intake-planner.yml) writes the fence, with only its tool's keys (E86b, PR-107).
   fence:
     needs: [fence-prep, fence-resolve]
+    if: always() && needs.fence-prep.result == 'success' && needs.fence-resolve.result == 'success'
     permissions:
       contents: read
       issues: read
@@ -936,6 +948,8 @@ jobs:
           SCRUB_G1: ${{ secrets.GEMINI_API_KEY }}
           SCRUB_G2: ${{ secrets.GEMINI_API_KEY_2 }}
         run: |
+          # E100: with no planner artifact the folder does not exist; make it, so this step still tells the PR and cleans up.
+          mkdir -p "$W"
           [ -f "$W/decision.json" ] || echo '{"decision":"error"}' > "$W/decision.json"
           node "$T/scrub.mjs" --names SCRUB_PAT,SCRUB_TOKEN,SCRUB_C1,SCRUB_C2,SCRUB_A1,SCRUB_A2,SCRUB_K1,SCRUB_K2,SCRUB_O1,SCRUB_O2,SCRUB_G1,SCRUB_G2 "$W/decision.json"
           say() { printf '%s\n' "$1" > "$RUNNER_TEMP/comment.md"; node "$T/scrub.mjs" --names SCRUB_PAT,SCRUB_TOKEN,SCRUB_C1,SCRUB_C2,SCRUB_A1,SCRUB_A2,SCRUB_K1,SCRUB_K2,SCRUB_O1,SCRUB_O2,SCRUB_G1,SCRUB_G2 "$RUNNER_TEMP/comment.md"; gh pr comment "$PR" --repo "$REPO" --body-file "$RUNNER_TEMP/comment.md"; }

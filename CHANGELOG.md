@@ -2,6 +2,20 @@
 
 The notable changes of each DEV_OS Engine release. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.14.6 — 2026-12-09
+
+Run `git pull` in the engine folder, then `devos upgrade` in a project's folder.
+
+- **`/devos fence` writes the fence again.** In 1.14.5 the command started, said the reviewer was writing the fence,
+  then stopped: the jobs after its first one were skipped, because the `/devos accept` job it follows is skipped for
+  that comment, and GitHub skips a job whose earlier jobs were skipped unless it says otherwise. They now say so. The
+  `/devos accept` route was not affected.
+- **A plan that never came is reported, and its branch removed.** When the planner leaves nothing, the publish job of
+  an intake, a revision or a fence stopped before it could comment. It now tells the pull request or issue, and a
+  `devos/fence-Tnn` branch it made is deleted again.
+- **A project stopped by 1.14.5's `/devos fence`:** after `devos upgrade`, delete its leftover `devos/fence-Tnn` branch,
+  then comment `/devos fence` again.
+
 ## 1.14.5 — 2026-12-08
 
 Run `git pull` in the engine folder, then `devos upgrade` in a project's folder.
