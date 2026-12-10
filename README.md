@@ -94,11 +94,16 @@ The guided page asks the same choice on its first screen. `devos init --help` ex
 ```mermaid
 flowchart LR
   F["Fence<br/>the task, written"] --> B["Builder<br/>on its own branch"]
-  B --> C["Checks and guards<br/>tests, lint, captures"]
+  B -. "guards red" .-> T["One fix turn<br/>same tool, once"]
+  T -.-> C
+  B --> C["Checks and guards<br/>tests, captures, bug-fix proof"]
   C --> R["Reviewer<br/>against the fence"]
-  R -->|PASS| M["You merge"]
+  R -->|PASS| M["Into the unit<br/>you merge at the gate"]
   R -->|FAIL| X["Fence reissued<br/>with what to fix"]
   X --> B
+  R -->|"last attempt"| S["Stop: the cause<br/>and your choices"]
+  S -->|"/devos revise"| X
+  S -->|"/devos accept"| N
   M --> N["Next fence"]
 ```
 
@@ -108,12 +113,30 @@ flowchart LR
 - **You merge at the gates.** A migration, a new sign-in or payment import, and every gate task stop for a person.
 - **Usage limits are waited out:** on a second account, then the next model, then a builder of another tool, and only
   then until the earliest reset, hours or days away.
+- **Every stop gives you choices.** When only you can move a task on, its comment names the cause and one to three
+  choices, the recommended one first: accept it, revise it, have the fence written, finish a setup, or run it again.
+
+<details>
+<summary><b>What else runs on every task</b></summary>
+
+- **A bug fix proves itself.** Its fence names a test; the runner checks that it fails before the fix and passes after.
+- **One fix turn.** When the builder finished but the guards are red, the same tool gets one more short run to fix
+  them, never a loop.
+- **Stages and time slices.** A big fence is built in stages, a long build in time slices; each comment says which one
+  ended (`stage 1 of 3 done`, `time slice 2 of 4 used`), and the next run continues from the branch.
+- **UI evidence reaches the reviewer.** Each screen is captured at 1280 and 390 px with its motion and axe checks; the
+  reviewer reads the captures against the design specification, and a visual finding fails the attempt.
+- **The supervisor and the gate doctor.** The supervisor watches every run, re-runs what is safe, and reports the rest
+  with its choices on the task's pull request. The gate doctor says on each pull request what still blocks its merge.
+  When no rule explains a failure, the reviewer agent gives a second opinion, choosing only from the same choices.
+
+</details>
 
 Automated on GitHub, this runs as a cycle: a build loop for every task, and a ship loop for every unit, whose
 acceptance pull request waits for your merge before it deploys.
 
 <p align="center">
-  <img alt="The DEV_OS cycle on GitHub: a build loop for every task (fence, build, verify, review; a FAIL reissues the fence, a usage limit waits and resumes, a PASS merges into the unit) and a ship loop for every unit (the acceptance pull request waits for you, your merge reaches main, then it deploys)" src="docs/assets/devos-cycle.svg" width="900">
+  <img alt="The DEV_OS cycle on GitHub: a build loop for every task (fence, build with one fix turn, verify, review; a FAIL reissues the fence, a usage limit waits and resumes, a PASS merges into the unit) and a ship loop for every unit (the acceptance pull request waits for you, your merge reaches main, then it deploys); the supervisor watches every run, and every stop names its cause and your choices" src="docs/assets/devos-cycle.svg" width="900">
 </p>
 
 ## Features at a glance
@@ -124,7 +147,9 @@ acceptance pull request waits for your merge before it deploys.
 | **Blueprint** | Brief, scope, decisions, design system, data model, phases, fence T01 and the product's `README.md`, written on your computer. Up to five rounds of changes. |
 | **Design from references** | Your reference images become a direction of the project's own, never a copy. Every UI fence has a design specification. |
 | **Visual ambition and media** | Calm, Expressive or Showcase sets the direction. With generated media, the blueprint plans every image, video and voice item before a screen shows it; images you own are shown as they are. |
-| **The cycle** | 11 workflows on GitHub Actions: build, checks, review, change requests, the next task, gates, setup, deploys, waits, a supervisor. |
+| **The cycle** | 15 workflows on GitHub Actions: build, checks, review, change requests and revisions, the next task, gates, setup, deploys, waits, a supervisor, a gate doctor and second opinions. |
+| **When it stops** | The cause and one to three choices, on the pull request: `/devos accept`, `/devos revise`, `/devos fence`, `/devos setup`, or run it again. Never a dead end. |
+| **Proof and repair** | A bug fix proves its test fails before and passes after. Red guards get one fix turn from the same tool. |
 | **Agents** | Claude Code, Cursor, Codex and Gemini, each as reviewer or builder. The reviewer can pick the builder for each task. |
 | **Effort** | Yours, per role: DEV_OS picks no model and no effort. A builder's is fixed, or chosen by the reviewer in each fence; Fast for Cursor. |
 | **Usage limits** | Second accounts, up to 4 next models per role, a fallback builder of another tool. |
@@ -308,6 +333,8 @@ Showcase (hero media, rich motion and depth).
 - **When a run fails,** `devos verify <folder>` quotes it, names the likely cause and the fix, and says who applies it.
 - **Each pull request** carries the gate doctor's comment: what still blocks the merge. Comment `/devos doctor` to
   check again.
+- **When a task stops,** its comment names the cause and your choices. Comment the one you pick
+  ([comment commands](#comment-commands)).
 - **More work later:** open a "Dev OS change request" issue in the repository.
 - **`SETUP.md`** lists every setting the project uses. After adding a missing one on GitHub, run
   `devos continue <folder>`.
@@ -449,6 +476,26 @@ must be committed.
 | `devos status` | In a project: the project and your roster. |
 | `devos install [folder] --key <KEY>` | Installs the method's files only, without the guided setup. |
 | `devos help` · `devos --version` | The commands, and the engine's version. |
+
+### Comment commands
+
+<details>
+<summary><b>On GitHub: what you comment on a pull request or issue</b></summary>
+
+A command runs when a comment by an owner, member or collaborator **starts** with it; editing a comment does not run it.
+
+| Comment | Where | What it does |
+|---|---|---|
+| `/devos revise <what to change>` | a task's pull request | The reviewer reissues the fence with your correction, and the builder tries again. |
+| `/devos accept [note]` | a stopped task's pull request | Accepts the task as it is, and writes the next fence when it is missing. |
+| `/devos fence` | a task's pull request, open or merged | The reviewer writes the next task's fence when no review wrote it. |
+| `/devos setup` | the "Dev OS: setup needed" issue, or the waiting pull request | After you add what it lists, the waiting attempt resumes. |
+| `/devos approve <id>` · `/devos reject <id>` | the "Dev OS: supervisor" issue | Does, or drops, what the supervisor proposed. |
+| `/devos intake` | a change request | Plans it as tasks, for your merge. |
+| `/devos go` | the "Dev OS: run notices" issue | Starts the heavy task that `DEVOS_HEAVY` = `hold` is holding. |
+| `/devos doctor` | any pull request | The gate doctor checks it again. |
+
+</details>
 
 ## Settings you can change on GitHub
 
