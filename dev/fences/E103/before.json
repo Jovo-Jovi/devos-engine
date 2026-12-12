@@ -1,0 +1,8 @@
+{
+  "CHANGELOG.md": "9a53293e759d53f678db10df0042e2937d4db9574644407219d134fdd7f39c51",
+  "README.md": "aa0511883cbbced4c3e301361b025e200a513a7fea66a01ad958132a9a7cdd6a",
+  "docs/assets/devos-cycle.svg": "52fc937ac048515ba467533821ff92d770608bd5ca86d6db43ace96b22a7cd4b",
+  "package.json": "6ed0db23d5c78ed79213a6717c9c6ec1cc482fd53d7ca96e419feb745e27758a",
+  "payload/manifest.json": "cfdfa3616b90f23ae91c06168c8decb553675da93f0f0a260670bddc7704e73d",
+  "test/version.test.mjs": "6417f93a5f9e5a0f4e66ac1492836d348749c08f9d9120b76a14ee8f5195dfa4"
+}
