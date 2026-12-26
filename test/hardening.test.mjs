@@ -354,7 +354,9 @@ test("hardening.test.mjs (i) the deploy's CLIs come from lockfiles at the pinned
   const tools = steps.find((s) => s.startsWith("name: The deploy's CLIs, from their lockfiles (no secret, no install script)")) ?? "";
   assert.ok(tools.includes('npm ci --prefix "devos/tools/$1" --ignore-scripts --no-audit --no-fund'), tools);
   assert.equal(tools.includes("secrets."), false);
-  for (const line of ['locked vercel vercel "$(node scripts/devos/pins.mjs vercel)"', 'locked firebase firebase-tools "$(node scripts/devos/pins.mjs firebase)"']) assert.ok(tools.includes(line), line);
+  for (const line of ['locked vercel vercel "$(node scripts/devos/pins.mjs vercel)"', 'locked firebase firebase-tools "$(node scripts/devos/pins.mjs firebase)"', 'locked supabase supabase "$spec"']) assert.ok(tools.includes(line), line);
+  // E105 (PR-123): the Supabase CLI is locked too, and on the PATH before the step that holds the database's keys.
+  assert.ok(steps.indexOf(tools) < steps.findIndex((s) => s.startsWith("name: Database — encrypted backup, then migrations")));
   assert.ok(steps.indexOf(tools) < steps.findIndex((s) => s.startsWith("name: Firestore — rules, then the seed")));
   // PR-96: the settings check lists the Vercel project's variable names, so it holds the Vercel credentials as well.
   const holding = steps.filter((s) => s.includes("secrets.VERCEL_TOKEN }}"));
@@ -365,7 +367,7 @@ test("hardening.test.mjs (i) the deploy's CLIs come from lockfiles at the pinned
   assert.equal(deploy.includes("        run: node scripts/devos/package-manager.mjs setup\n"), true);
   // The lockfiles: the versions tool_versions pins, every package from the npm registry with its integrity hash.
   const versions = JSON.parse(read(path.join(payload, "devos", "engine.defaults.json"))).tool_versions;
-  for (const [dir, pkg] of [["vercel", "vercel"], ["firebase", "firebase-tools"]]) {
+  for (const [dir, pkg] of [["vercel", "vercel"], ["firebase", "firebase-tools"], ["supabase", "supabase"]]) {
     const manifest = JSON.parse(read(path.join(payload, "devos", "tools", dir, "package.json")));
     const lock = JSON.parse(read(path.join(payload, "devos", "tools", dir, "package-lock.json")));
     assert.deepEqual([manifest.dependencies, lock.packages[""].dependencies, lock.packages[`node_modules/${pkg}`].version], [{ [pkg]: versions[dir] }, { [pkg]: versions[dir] }, versions[dir]], dir);

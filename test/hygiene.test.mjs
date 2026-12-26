@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -26,13 +26,14 @@ test("hygiene.test.mjs (a) pins.mjs gives each tool's exact version from devos.c
     claude: "@anthropic-ai/claude-code@2.1.354",
     codex: "@openai/codex@0.177.4",
     gemini: "@google/gemini-cli@0.73.0",
-    firebase: "firebase-tools@15.34.1",
-    vercel: "vercel@65.2.0",
-    pnpm: "pnpm@10.34.9",
+    firebase: "firebase-tools@15.39.0",
+    vercel: "vercel@69.1.0",
+    supabase: "supabase@2.120.0",
+    pnpm: "pnpm@10.34.10",
     // E89 (PR-112): the package managers a project may use.
     yarn: "yarn@1.22.22",
-    bun: "bun@1.4.4",
-    corepack: "corepack@0.36.0",
+    bun: "bun@1.4.5",
+    corepack: "corepack@0.37.0",
   });
   assert.equal(pin(defaults, "cursor"), "2026.11.05-86047df 170b77786cbf4c93064d64fff12b71a178b968730561c64afc2e8e752535442e");
   // The pinned Claude Code keeps an adoption's reads to its folder (E65).
@@ -42,7 +43,7 @@ test("hygiene.test.mjs (a) pins.mjs gives each tool's exact version from devos.c
   for (const bad of ["latest", "^2.1.0", "2.1", "2.1.310 || 3", "2.1.310; curl x", "", undefined]) {
     assert.throws(() => pin({ tool_versions: { claude: bad } }, "claude"), /^Error: pins: tool_versions\.claude must be an exact version such as 1\.2\.3/, String(bad));
   }
-  assert.throws(() => pin(defaults, "npm"), /^Error: pins: no tool npm; one of claude, codex, gemini, firebase, vercel, pnpm, yarn, bun, corepack, cursor$/);
+  assert.throws(() => pin(defaults, "npm"), /^Error: pins: no tool npm; one of claude, codex, gemini, firebase, vercel, supabase, pnpm, yarn, bun, corepack, cursor$/);
   assert.throws(() => pin({ tool_versions: { cursor: { version: "2026.11.05-86047df" } } }, "cursor"), /^Error: pins: tool_versions\.cursor needs a version/);
   assert.throws(() => pin({ tool_versions: { cursor: { version: "latest", sha256_linux_x64: "0".repeat(64) } } }, "cursor"), /^Error: pins: tool_versions\.cursor/);
 });
@@ -57,7 +58,7 @@ test("hygiene.test.mjs (b) in an installed project, pins.mjs reads the devos.con
     // From anywhere: a trusted job runs main's copy ($T) from another folder.
     const run = (args) => spawnSync(process.execPath, [script, ...args], { cwd: tmpdir(), encoding: "utf8", windowsHide: true });
     assert.deepEqual([run(["claude"]).status, run(["claude"]).stdout], [0, "@anthropic-ai/claude-code@2.1.354\n"]);
-    assert.equal(run(["vercel"]).stdout, "vercel@65.2.0\n");
+    assert.equal(run(["vercel"]).stdout, "vercel@69.1.0\n");
     const other = path.join(project, "other.json");
     writeFileSync(other, JSON.stringify({ tool_versions: { pnpm: "latest" } }));
     const refused = run(["pnpm", "--config", other]);
@@ -93,14 +94,15 @@ test("hygiene.test.mjs (c) the workflows install every tool at its pin, and ever
     for (const [line] of text.matchAll(/npx --yes \S+/g)) assert.equal(line, 'npx --yes "$vercel"', `${file}: ${line}`);
   }
   assert.deepEqual([...new Set(thirdParty)].sort(), [
-    "astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0",
+    "astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2",
     "subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0",
-    "supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3",
   ]);
-  assert.equal(thirdParty.length, 7);
+  // E105 (PR-123): the Supabase CLI comes from npm at its pin, so no action installs it.
+  assert.equal(thirdParty.length, 4);
   // Where each pin is read.
   const pins = (file, tool) => count(all[file], `$(node scripts/devos/pins.mjs ${tool})`);
   assert.deepEqual(["pnpm", "firebase"].map((tool) => [pins("devos-work.yml", tool), pins("ci.yml", tool), pins("devos-deploy.yml", tool)]), [[0, 0, 0], [1, 1, 1]]);
+  assert.deepEqual(["devos-work.yml", "ci.yml", "devos-deploy.yml"].map((file) => pins(file, "supabase")), [1, 1, 1]);
   // E89 (PR-112): the project's package manager, at its pin, by package-manager.mjs setup in each of the three.
   assert.deepEqual(["devos-work.yml", "ci.yml", "devos-deploy.yml"].map((file) => count(all[file], "node scripts/devos/package-manager.mjs setup")), [1, 1, 1]);
   // E85 (PR-101): the builder's, the reviewer's and the planner's CLIs by install-agent.sh, at their pins; E87b (PR-110):
@@ -120,7 +122,7 @@ test("hygiene.test.mjs (c) the workflows install every tool at its pin, and ever
   // after it, takes the pin read then.
   const workText = all["devos-work.yml"];
   const branch = workText.indexOf("      - name: Check out the task branch");
-  for (const tool of ["pnpm", "firebase"]) assert.ok(workText.indexOf(`$(node scripts/devos/pins.mjs ${tool})`) < branch, tool);
+  for (const tool of ["pnpm", "firebase", "supabase"]) assert.ok(workText.indexOf(`$(node scripts/devos/pins.mjs ${tool})`) < branch, tool);
   assert.ok(workText.indexOf('bash scripts/devos/install-agent.sh "$DEVOS_BUILDER_TOOL"') < branch);
   assert.equal(count(workText, 'echo "firebase=$spec" >> "$GITHUB_OUTPUT"'), 1);
   assert.equal(count(workText, "PINNED_FIREBASE: ${{ steps.pins.outputs.firebase }}"), 1);
@@ -243,4 +245,77 @@ test("hygiene.test.mjs (g) the dark theme's faint text reads at 4.5:1 or more on
   for (const surface of ["ink", "ink-raised", "ink-high", "ink-sunk"]) assert.ok(contrast("#8a96ad", token(dark, surface)) >= 4.5, surface);
   assert.equal(count(css, "--faint: #5f6c83;"), 2);
   assert.equal(count(css, "--faint:"), 3);
+});
+
+/** A step's `run:` script, as written in its workflow (as remedies). */
+function stepRun(file, name) {
+  const lines = read(path.join(workflows, file)).split("\n");
+  const at = lines.findIndex((line) => line.trim() === `- name: ${name}`);
+  assert.notEqual(at, -1, `${file}: no step named ${name}`);
+  const n = lines.findIndex((line, i) => i > at && /^\s+run: /.test(line));
+  const indent = lines[n].indexOf("run:") + 2;
+  const body = [];
+  for (let i = n + 1; i < lines.length && (lines[i].trim() === "" || lines[i].search(/\S/) >= indent); i += 1) body.push(lines[i].slice(indent));
+  return body.join("\n");
+}
+
+test("hygiene.test.mjs (h) the Supabase CLI's steps, run as written: npm at its pin, the variable first, never latest; the deploy's from its lockfile (E105, PR-123)", { skip: process.platform === "win32" && "bash" }, () => {
+  const project = mkdtempSync(path.join(tmpdir(), "devos-supabase-"));
+  try {
+    assert.equal(spawnSync("git", ["init", "-q", project]).status, 0);
+    const install = spawnSync(process.execPath, [path.join(root, "bin", "devos.mjs"), "install", project, "--key", "DEMO"], { encoding: "utf8" });
+    assert.equal(install.status, 0, install.stdout + install.stderr);
+    // A stand-in npm: it records its arguments, and `npm ci --prefix` lays down what the folder's lockfile holds.
+    const bin = path.join(project, ".fakes");
+    const log = path.join(bin, "log");
+    mkdirSync(bin);
+    writeFileSync(path.join(bin, "npm"), `#!${process.execPath}
+const fs = require("fs"), p = require("path"), a = process.argv.slice(2);
+fs.appendFileSync(${JSON.stringify(log)}, "npm " + a.join(" ") + "\\n");
+if (a[0] === "ci") {
+  const dir = a[a.indexOf("--prefix") + 1];
+  const lock = JSON.parse(fs.readFileSync(p.join(dir, "package-lock.json"), "utf8"));
+  for (const name of Object.keys(lock.packages[""].dependencies)) {
+    fs.mkdirSync(p.join(dir, "node_modules", name), { recursive: true });
+    fs.writeFileSync(p.join(dir, "node_modules", name, "package.json"), JSON.stringify({ version: lock.packages["node_modules/" + name].version }));
+  }
+}
+`);
+    writeFileSync(path.join(bin, "supabase"), `#!/bin/sh\necho "supabase $*" >> "${log}"\n`);
+    for (const name of ["npm", "supabase"]) chmodSync(path.join(bin, name), 0o755);
+    const paths = path.join(bin, "github-path");
+    const run = (file, name, env = {}) => {
+      for (const f of [log, paths]) rmSync(f, { force: true });
+      // GitHub gives a variable that is not set as an empty string, and runs a step with `bash -e`.
+      const r = spawnSync("bash", ["-e", "-c", stepRun(file, name)], { cwd: project, encoding: "utf8", env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}`, RUNNER_TEMP: bin, GITHUB_PATH: paths, DEVOS_SUPABASE_CLI_VERSION: "", DEVOS_FIREBASE: "", DEVOS_SUPABASE: "", TARGET: "production", ...env } });
+      return { status: r.status, out: r.stdout + r.stderr, log: existsSync(log) ? read(log) : "", path: existsSync(paths) ? read(paths) : "" };
+    };
+    const pinned = defaults.tool_versions.supabase;
+    for (const file of ["ci.yml", "devos-work.yml"]) {
+      const step = (env) => run(file, "Supabase CLI (backend module, PR-17)", env);
+      assert.deepEqual([step().status, step().log], [0, `npm install -g --ignore-scripts supabase@${pinned}\nsupabase --version\n`], file);
+      assert.equal(step({ DEVOS_SUPABASE_CLI_VERSION: "2.110.1" }).log, "npm install -g --ignore-scripts supabase@2.110.1\nsupabase --version\n", file);
+      const refused = step({ DEVOS_SUPABASE_CLI_VERSION: "latest" });
+      assert.deepEqual([refused.status, refused.log], [1, ""], file);
+      assert.match(refused.out, /DEVOS_SUPABASE_CLI_VERSION must be an exact version such as 1\.2\.3, not "latest"/, file);
+    }
+    const deploy = (env) => run("devos-deploy.yml", "The deploy's CLIs, from their lockfiles (no secret, no install script)", env);
+    const ci = (tool) => `npm ci --prefix devos/tools/${tool} --ignore-scripts --no-audit --no-fund\n`;
+    // No Supabase in the project, or not switched on, or a preview: the Vercel CLI alone.
+    assert.deepEqual([deploy({ DEVOS_SUPABASE: "true" }).log, deploy({ DEVOS_SUPABASE: "true" }).path], [ci("vercel"), ""]);
+    mkdirSync(path.join(project, "supabase"));
+    writeFileSync(path.join(project, "supabase", "config.toml"), "");
+    assert.equal(deploy().log, ci("vercel"));
+    assert.equal(deploy({ DEVOS_SUPABASE: "true", TARGET: "preview" }).log, ci("vercel"));
+    let r = deploy({ DEVOS_SUPABASE: "true" });
+    assert.deepEqual([r.status, r.log, r.path], [0, ci("vercel") + ci("supabase"), `${project}/devos/tools/supabase/node_modules/.bin\n`], r.out);
+    assert.ok(r.out.includes(`supabase@${pinned}, from devos/tools/supabase/package-lock.json`), r.out);
+    // The variable at the locked version changes nothing; at another one the deploy stops before anything moves.
+    assert.equal(deploy({ DEVOS_SUPABASE: "true", DEVOS_SUPABASE_CLI_VERSION: pinned }).status, 0);
+    r = deploy({ DEVOS_SUPABASE: "true", DEVOS_SUPABASE_CLI_VERSION: "2.110.1" });
+    assert.deepEqual([r.status, r.log, r.path], [1, ci("vercel"), ""], r.out);
+    assert.ok(r.out.includes("DEVOS_SUPABASE_CLI_VERSION asks for supabase@2.110.1, but the deploy runs only the version locked in devos/tools/supabase: delete the variable. Nothing was deployed."), r.out);
+  } finally {
+    cleanup(project);
+  }
 });

@@ -25,7 +25,8 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          # PR-123: Node 26; a project whose packages are not ready sets DEVOS_NODE_VERSION.
+          node-version: ${{ vars.DEVOS_NODE_VERSION || '26' }}
           package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       - name: The project's package manager, at its pin (PR-93, PR-112)
         run: node scripts/devos/package-manager.mjs setup
@@ -35,7 +36,7 @@ jobs:
 
       - name: Python and uv (Python stacks, PR-48)
         if: steps.tc.outputs.toolchain == 'python'
-        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           python-version: "3.12"
           enable-cache: false
@@ -56,10 +57,13 @@ jobs:
 
       - name: Supabase CLI (backend module, PR-17)
         if: hashFiles('supabase/config.toml') != ''
-        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
-        with:
-          # Pinned (PR-33): "latest" asks GitHub's API, which rate-limits shared runners.
-          version: ${{ vars.DEVOS_SUPABASE_CLI_VERSION || '2.120.0' }}
+        # PR-123: from npm at its pin (tool_versions, or DEVOS_SUPABASE_CLI_VERSION), with no action and no install script.
+        env:
+          DEVOS_SUPABASE_CLI_VERSION: ${{ vars.DEVOS_SUPABASE_CLI_VERSION }}
+        run: |
+          spec=$(node scripts/devos/pins.mjs supabase)
+          npm install -g --ignore-scripts "$spec"
+          supabase --version
       - name: Firebase CLI and Java 21 (Firebase module, PR-26)
         if: hashFiles('firebase.json') != ''
         run: |

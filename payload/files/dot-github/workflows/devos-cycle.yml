@@ -135,7 +135,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 26
           package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       # PR-91: the open unit. Its tasks' progress and fences are on its branch until your merge; main's code reads them.
       - name: The open unit (PR-91)
@@ -435,7 +435,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 26
           package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       # E85e (PR-104): main's stand-in for gh, first on PATH for the later steps: a GitHub server error (HTTP 5xx, a
       # dropped connection) is tried again, 3 times; a 4xx never is. Publish's push retries the same way (publish-verify).

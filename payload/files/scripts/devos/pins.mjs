@@ -7,7 +7,8 @@
 // by its SHA-256 (install.kind checked-package).
 // PR-112: the package managers a project may use install from their pins too (package-manager.mjs setup): pnpm, yarn
 // (Yarn 1), bun, and corepack for Yarn 2 and later; npm is Node's own.
-// Usage: node scripts/devos/pins.mjs <an npm tool: claude, codex, gemini, firebase, vercel, pnpm, yarn, bun, corepack> → <package>@<version>
+// PR-123: the Supabase CLI too, from npm; the repository variable DEVOS_SUPABASE_CLI_VERSION (PR-33) comes before its pin.
+// Usage: node scripts/devos/pins.mjs <an npm tool: claude, codex, gemini, firebase, vercel, supabase, pnpm, yarn, bun, corepack> → <package>@<version>
 //        node scripts/devos/pins.mjs cursor                                     → <version> <SHA-256 of linux/x64>
 //        node scripts/devos/pins.mjs <tool> --config <file>                     → the same, from that file
 import { readFileSync, realpathSync } from "node:fs";
@@ -20,6 +21,7 @@ export const PACKAGES = {
   ...Object.fromEntries(toolIds().filter((id) => agentTool(id).install.kind === "npm").map((id) => [id, agentTool(id).install.package])),
   firebase: "firebase-tools",
   vercel: "vercel",
+  supabase: "supabase",
   pnpm: "pnpm",
   yarn: "yarn",
   bun: "bun",
@@ -31,7 +33,7 @@ const CURSOR = /^\d{4}\.\d{2}\.\d{2}-[0-9a-f]{7,40}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 
 /** What the install of `tool` takes, from a devos.config.json object; throws on a missing or inexact pin. */
-export function pin(config, tool) {
+export function pin(config, tool, env = {}) {
   const versions = config?.tool_versions ?? {};
   if (CHECKED.includes(tool)) {
     const pinned = versions[tool] ?? {};
@@ -41,7 +43,11 @@ export function pin(config, tool) {
     return `${pinned.version} ${pinned.sha256_linux_x64}`;
   }
   if (!Object.hasOwn(PACKAGES, tool)) throw new Error(`pins: no tool ${tool}; one of ${[...Object.keys(PACKAGES), ...CHECKED].join(", ")}`);
-  const version = String(versions[tool] ?? "");
+  const own = tool === "supabase" ? String(env.DEVOS_SUPABASE_CLI_VERSION ?? "").trim() : "";
+  if (own && !EXACT.test(own)) {
+    throw new Error(`pins: the repository variable DEVOS_SUPABASE_CLI_VERSION must be an exact version such as 1.2.3, not ${JSON.stringify(own)}; change it, or delete it to use the engine's pin`);
+  }
+  const version = own || String(versions[tool] ?? "");
   if (!EXACT.test(version)) {
     throw new Error(`pins: tool_versions.${tool} must be an exact version such as 1.2.3, not ${version ? JSON.stringify(version) : "missing"} (devos/project.json, then node scripts/devos/config.mjs --write)`);
   }
@@ -53,7 +59,7 @@ function main(argv) {
   const at = argv.indexOf("--config");
   const file = at >= 0 ? argv[at + 1] : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "devos.config.json");
   try {
-    console.log(pin(JSON.parse(readFileSync(file, "utf8")), tool));
+    console.log(pin(JSON.parse(readFileSync(file, "utf8")), tool, process.env));
   } catch (error) {
     console.error(error.code === "ENOENT" ? `pins: ${file} does not exist` : error.message);
     process.exit(1);

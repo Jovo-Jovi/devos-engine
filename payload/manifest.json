@@ -1,5 +1,5 @@
 {
-  "engine_version": "1.15.1",
+  "engine_version": "1.15.2",
   "source": {
     "repo": "Jovo-Jovi/devos-control-tower",
     "commit": "a49ca6db268b98d6558077bf3e95b8ae759d91b3"
@@ -98,7 +98,7 @@
     {
       "path": ".cursor/rules/40-environment.mdc",
       "stored": "dot-cursor/rules/40-environment.mdc",
-      "sha256": "76c722870c9a87aa6fc8559bfb4cfd68c3a6a839fa1b2a7b3c034bf327848bcb",
+      "sha256": "67bc35f5276d20f7ccdbede0459570e78f9962e7fc38cc64801eb1845d7541d1",
       "owner": "engine"
     },
     {
@@ -176,7 +176,7 @@
     {
       "path": ".github/workflows/ci.yml",
       "stored": "dot-github/workflows/ci.yml",
-      "sha256": "893ca52a01dc857f704f12c2d9f6bb36e36657e27971ece3135f15e90b2b55eb",
+      "sha256": "17d642eb105fa6a0d6ec4064e53f5738854153810a5dc390eda80e8e4e510e3d",
       "owner": "engine"
     },
     {
@@ -188,31 +188,31 @@
     {
       "path": ".github/workflows/devos-cycle.yml",
       "stored": "dot-github/workflows/devos-cycle.yml",
-      "sha256": "548f0f5477b9103ad5e847fb24c76f4217807473e70f8ebb8f3d4009579f5bf1",
+      "sha256": "a8462c67b3f3e417eeda85604a03497385e488c1be08e00092d872ff03c246b0",
       "owner": "engine"
     },
     {
       "path": ".github/workflows/devos-deploy.yml",
       "stored": "dot-github/workflows/devos-deploy.yml",
-      "sha256": "7772d36776c41b911d1fbdd3e3747016054178b17d00e465d602096519230495",
+      "sha256": "6d53302716b2bda8778afa8ccebadf2be8cb6d77d16ded6111eef27e573d12a2",
       "owner": "engine"
     },
     {
       "path": ".github/workflows/devos-doctor.yml",
       "stored": "dot-github/workflows/devos-doctor.yml",
-      "sha256": "7f036c6e9e79d3b348dd4a0364b164c296c62fa8443757600f4958c30940918f",
+      "sha256": "38c5a02e0fba5c3b976db8d18086ee2d536d40bae58d9ee9d894a7b7e09f5c6a",
       "owner": "engine"
     },
     {
       "path": ".github/workflows/devos-intake-planner.yml",
       "stored": "dot-github/workflows/devos-intake-planner.yml",
-      "sha256": "2e46dbf9c0a34a5f2799eedf8e6dd6c8bd0292f2b87bc490d8f960ddd4a69c3a",
+      "sha256": "6112a406ad0a5d9896f709ebdfc9a4a742193c9ac7856f24a9ad28a37ac12e51",
       "owner": "engine"
     },
     {
       "path": ".github/workflows/devos-intake.yml",
       "stored": "dot-github/workflows/devos-intake.yml",
-      "sha256": "3ff83e6b3971f075dc9e5a9d053deda63e7900435bbfe3d8d1ec567f539869ec",
+      "sha256": "b4fd40e9c04f8d29410b6d4eef6a16473849dea9b3ec9dcf2e66dfaa8506eef3",
       "owner": "engine"
     },
     {
@@ -224,19 +224,19 @@
     {
       "path": ".github/workflows/devos-review.yml",
       "stored": "dot-github/workflows/devos-review.yml",
-      "sha256": "1b236229023bc63b582b6a941d799a714e8728c37ccf6ef0b4e64855def1b869",
+      "sha256": "f91be3a94e511e986604e4bd8549c5bd3d7589c90a3d2dadc40b558db8815896",
       "owner": "engine"
     },
     {
       "path": ".github/workflows/devos-second-opinion.yml",
       "stored": "dot-github/workflows/devos-second-opinion.yml",
-      "sha256": "e35ceb03533314773479d8df22ee167ff3deaca721d8e1c39149dbb04bbce994",
+      "sha256": "db01cb5e4403279d62c97efd91ec3060d632e84617f6fd97fff325c60e3f2d65",
       "owner": "engine"
     },
     {
       "path": ".github/workflows/devos-setup.yml",
       "stored": "dot-github/workflows/devos-setup.yml",
-      "sha256": "1b999abb0bb4e3f3b08dcccaaaf6869f24faec6c160219887dd2ee3ffe410c9a",
+      "sha256": "0fa01139c78b27e2cfe7aea9e5a2cbcecda6c96b930235c03564b16ca643ba87",
       "owner": "engine"
     },
     {
@@ -248,7 +248,7 @@
     {
       "path": ".github/workflows/devos-supervisor.yml",
       "stored": "dot-github/workflows/devos-supervisor.yml",
-      "sha256": "5a5e1aad15d4765e786ca7265b9ebb3fee162d45758e7c167a2284d50f9bfe7b",
+      "sha256": "b50d4596d219ccd0faa1e9580cf32fd97c762d8d84c0583520f77c01d67426cd",
       "owner": "engine"
     },
     {
@@ -260,7 +260,7 @@
     {
       "path": ".github/workflows/devos-work.yml",
       "stored": "dot-github/workflows/devos-work.yml",
-      "sha256": "e6f52281a6a03ac0041a6a745e5c706136de0d7d770d7f0718a81454a3ebe8e2",
+      "sha256": "4dfe7938a902910ac07b8729363840166f83d7b5fe74221d844c73261447a42c",
       "owner": "engine"
     },
     {
@@ -314,7 +314,7 @@
     {
       "path": "devos/engine.defaults.json",
       "stored": "devos/engine.defaults.json",
-      "sha256": "70041c86593632d442aa951282c0b03053c2c1a258b187183cc6b58afd9921b2",
+      "sha256": "778ffde5e9ce8f73f240f2a247ac1480f319ff88283b30ded17818402e7775fa",
       "owner": "engine"
     },
     {
@@ -1706,31 +1706,43 @@
     {
       "path": "devos/tools/firebase/package-lock.json",
       "stored": "devos/tools/firebase/package-lock.json",
-      "sha256": "9e99e5b9ffc8cb4bb35c40d5422ae9b3402b743da80e8c0a40166911ff51b3e8",
+      "sha256": "f031214295ec94094b7f5aa2e7aac7dbc48ac2f7399116fde0de2e26eff3d9df",
       "owner": "engine"
     },
     {
       "path": "devos/tools/firebase/package.json",
       "stored": "devos/tools/firebase/package.json",
-      "sha256": "40f1cd546d2464f66b72c96469ea023de71e054378824a6374e43ec0d4eb82cf",
+      "sha256": "6c346895130cf729fdf6fb6018d5b0957cb1e00aee8e46c21acff9ba7ac0ba0b",
+      "owner": "engine"
+    },
+    {
+      "path": "devos/tools/supabase/package-lock.json",
+      "stored": "devos/tools/supabase/package-lock.json",
+      "sha256": "e1a7cc335b7d9abeb5cf999d2c21b13f64120642ff4bbfe13e389be6fa655ab2",
+      "owner": "engine"
+    },
+    {
+      "path": "devos/tools/supabase/package.json",
+      "stored": "devos/tools/supabase/package.json",
+      "sha256": "8e806b780221a50c4342d559926021af4adeb7ad26ef111c5e3841a2dd4fe2b4",
       "owner": "engine"
     },
     {
       "path": "devos/tools/vercel/package-lock.json",
       "stored": "devos/tools/vercel/package-lock.json",
-      "sha256": "7886701afb9a69aa3e2e5202d3c40c13f8c6fc5a83bc36088bb646b1d929680b",
+      "sha256": "bc3450fd31c8045dddc4cc32046b6d3d9558c4047c7097664ad6e2de665eefd7",
       "owner": "engine"
     },
     {
       "path": "devos/tools/vercel/package.json",
       "stored": "devos/tools/vercel/package.json",
-      "sha256": "3505c0eed292a81fd687228109c25bef35e933f31fc444bc9fcbd4da8539d4ab",
+      "sha256": "13dbbf64e9898c17dc8cc02b902a90966f6d99f5a2a4c6aa93d684552a952060",
       "owner": "engine"
     },
     {
       "path": "docs/method/AUTOMATION.md",
       "stored": "docs/method/AUTOMATION.md",
-      "sha256": "726f53f4ed3fd0e64254d3f3906f7b2b44603e619652b194f5aeb44076402002",
+      "sha256": "9208ae2e14a3c294ef3d01dee5ec20e78376d35e8e52d9347a3d129d75e5baf0",
       "owner": "engine"
     },
     {
@@ -1754,7 +1766,7 @@
     {
       "path": "docs/method/PRECEDENTS.md",
       "stored": "docs/method/PRECEDENTS.md",
-      "sha256": "bd13b820918ff490f2f88fb918ae2fe547f01bd5872a361f6c5b958f9a22f238",
+      "sha256": "d35388ca1e84f58fdc726a4adefa5bd83c1b05e2acc64cee65b8b7ed60c4831d",
       "owner": "engine"
     },
     {
@@ -1946,7 +1958,7 @@
     {
       "path": "scripts/devos/pins.mjs",
       "stored": "scripts/devos/pins.mjs",
-      "sha256": "c1fbd0ee6b210cf5668dd7f1e5a99c70bc2fe49c04db9babae2fc0d7483b9f13",
+      "sha256": "8d96fb24fa16283343cb5173f4603f452ea6f5f8f46f19a55110b4f167ca3e5e",
       "owner": "engine"
     },
     {
@@ -2036,7 +2048,7 @@
     {
       "path": "scripts/devos/run-checks.mjs",
       "stored": "scripts/devos/run-checks.mjs",
-      "sha256": "520d71caa3bd51136cd3c1530c8a79ab861a6a1d6359c98c970a3174e2d6401b",
+      "sha256": "438772fd812e41efead4b70c446633b121a35829713dbc0dbbdb925f4849465c",
       "owner": "engine"
     },
     {

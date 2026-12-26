@@ -250,7 +250,7 @@ if (mod) {
   };
   if (!supa.cliPresent()) {
     for (const name of [...(mod.required_checks ?? []), ...(mod.optional_checks ?? [])]) {
-      results.push({ name, required: requiredChecks.includes(name), status: "missing", tail: "the Supabase CLI is not installed (supabase/setup-cli in CI)" });
+      results.push({ name, required: requiredChecks.includes(name), status: "missing", tail: "the Supabase CLI is not installed (the Supabase CLI step of the workflow installs it, from npm)" });
     }
   } else {
     const st = supa.start();

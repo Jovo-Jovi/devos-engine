@@ -19,6 +19,10 @@ test("engine-ci.test.mjs workflow shape", () => {
     "workflow_dispatch:",
     // Every push and pull request runs the Linux tests only; a manual run adds Windows (E21: Windows minutes count double).
     `os: \${{ fromJSON(github.event_name == 'workflow_dispatch' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest"]') }}`,
+    // E105: the suite runs on the workflows' Node 26, and on Linux also on 22, the oldest the engine takes.
+    "        node: [26]\n        include:\n          - os: ubuntu-latest\n            node: 22\n",
+    "node-version: ${{ matrix.node }}\n",
+    "node-version: 26\n",
     // E91c: the Windows run of 794 tests reached the old 25-minute limit (2026-12-07).
     "timeout-minutes: 45",
     'node --test --test-concurrency=4 "test/*.test.mjs"',

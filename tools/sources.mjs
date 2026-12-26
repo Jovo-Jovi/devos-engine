@@ -389,6 +389,8 @@ export const LOCAL = {
     "devos/tools/vercel/package-lock.json": "E69",
     "devos/tools/firebase/package.json": "E69",
     "devos/tools/firebase/package-lock.json": "E69",
+    "devos/tools/supabase/package.json": "E105",
+    "devos/tools/supabase/package-lock.json": "E105",
     ".github/workflows/devos-review.yml": "E85",
     "scripts/devos/install-agent.sh": "E85",
     "scripts/devos/agent-result.mjs": "E85",
