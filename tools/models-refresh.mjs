@@ -3,8 +3,9 @@
 // each tool and provider offers now, for the engine's maintainer.
 //
 //   node tools/models-refresh.mjs                 → per tool: the newer models its live list has that the engine's
-//                                                   lacks, and the engine's models that list leaves out
-//   node tools/models-refresh.mjs --write         → also adds those newer models, first in their family's group
+//                                                   lacks, the engine's models that list leaves out, and the
+//                                                   listed models with no version to compare (gemini-helium)
+//   node tools/models-refresh.mjs --write         → also adds the newer models, first in their family's group
 //   node tools/models-refresh.mjs --file <path>   → another copy of tools.json (tests)
 //
 // It only adds: a model a live list leaves out is reported, never removed, since it may still run for other accounts.
@@ -16,7 +17,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { newerModels, offeredIds, offeredModels } from "../lib/model-check.mjs";
+import { newerModels, offeredIds, offeredModels, unversionedModels } from "../lib/model-check.mjs";
 import { familyOf } from "../lib/probes.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -44,7 +45,8 @@ for (const tool of catalogue.tools ?? []) {
   // A model the live list names only with an effort or speed ending (grok-4.7-high) is still listed.
   const listed = offeredIds(offered.ids);
   const missing = seeds.filter((id) => id !== "auto" && !listed.includes(id));
-  console.log(`${tool.id}: ${offered.label}, ${offered.ids.length} models; newer: ${fresh.length ? fresh.join(", ") : "none"}${missing.length ? `; not listed now: ${missing.join(", ")}` : ""}`);
+  const unversioned = unversionedModels(seeds, offered.ids);
+  console.log(`${tool.id}: ${offered.label}, ${offered.ids.length} models; newer: ${fresh.length ? fresh.join(", ") : "none"}${missing.length ? `; not listed now: ${missing.join(", ")}` : ""}${unversioned.length ? `; also listed, no version to compare: ${unversioned.join(", ")}` : ""}`);
   if (!write || fresh.length === 0) continue;
   for (const id of [...fresh].reverse()) {
     const family = familyOf(id);

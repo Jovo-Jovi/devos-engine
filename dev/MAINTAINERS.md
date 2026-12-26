@@ -100,7 +100,7 @@ release, or when a provider announces a model, refresh it (E75):
 1. Put the keys you have in your shell, by name: `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`. Sign in to
    the Cursor CLI (`agent login`) for Cursor's own list. A missing key or tool is skipped and named.
 2. `node tools/models-refresh.mjs` lists, per tool, the newer models its live list has and the engine's models it no
-   longer lists.
+   longer lists, and the listed models with no version in their name (`gemini-helium`): add one of those by hand.
 3. `node tools/models-refresh.mjs --write` adds the newer ones, first in their family's group. It never removes one: a
    model one account no longer lists may still run for another. Remove one by hand, with a reason, when its provider
    retires it.

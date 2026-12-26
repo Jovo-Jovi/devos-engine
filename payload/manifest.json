@@ -1,5 +1,5 @@
 {
-  "engine_version": "1.15.0",
+  "engine_version": "1.15.1",
   "source": {
     "repo": "Jovo-Jovi/devos-control-tower",
     "commit": "a49ca6db268b98d6558077bf3e95b8ae759d91b3"
@@ -314,7 +314,7 @@
     {
       "path": "devos/engine.defaults.json",
       "stored": "devos/engine.defaults.json",
-      "sha256": "1a4d6f53f759217fcc5f996609c7dab0c2520533ce5450826c794bc85b348593",
+      "sha256": "70041c86593632d442aa951282c0b03053c2c1a258b187183cc6b58afd9921b2",
       "owner": "engine"
     },
     {
