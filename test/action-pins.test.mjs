@@ -59,3 +59,19 @@ test("action-pins.test.mjs (c) every download lands where it did on v4.3.0, and 
   }
   assert.equal(n, 14);
 });
+
+test("action-pins.test.mjs (d) the workflows run Node 26, and only the three that run a project's own code let it choose another (E105, PR-123)", () => {
+  const own = [];
+  let fixed = 0;
+  for (const [file, text] of workflows) {
+    for (const step of steps(text).filter((s) => s.includes("uses: actions/setup-node@"))) {
+      const version = /\n\s+node-version: (.+)\n/.exec(step)?.[1];
+      if (version === "26") { fixed += 1; continue; }
+      assert.equal(version, "${{ vars.DEVOS_NODE_VERSION || '26' }}", `${file}: ${step}`);
+      own.push(file);
+    }
+  }
+  assert.equal(fixed, 20);
+  // A job that holds a write token or decides (publish, the supervisor, the planners' publish jobs) never takes it.
+  assert.deepEqual(own, ["ci.yml", "devos-deploy.yml", "devos-work.yml"]);
+});

@@ -102,17 +102,17 @@ test("package-manager.test.mjs (c) the install at its pin (PR-93): the project's
       return setupPlan({ root: dir, cfg: cfg(manager), env: {} });
     };
     assert.deepEqual(plan({ "package-lock.json": "" }), { name: "npm", version: "", from: "package-lock.json", steps: [] });
-    assert.deepEqual(plan({ "pnpm-lock.yaml": "" }), { name: "pnpm", version: "10.34.9", from: "pnpm-lock.yaml", steps: [["npm", "install", "-g", "pnpm@10.34.9"]] });
+    assert.deepEqual(plan({ "pnpm-lock.yaml": "" }), { name: "pnpm", version: "10.34.10", from: "pnpm-lock.yaml", steps: [["npm", "install", "-g", "pnpm@10.34.10"]] });
     assert.deepEqual(plan({ "package.json": JSON.stringify({ packageManager: "pnpm@9.15.4+sha512.x" }), "pnpm-lock.yaml": "" }).steps, [["npm", "install", "-g", "pnpm@9.15.4"]]);
     // A packageManager that is not an exact version, or names another manager, takes the engine's pin.
-    assert.deepEqual(plan({ "package.json": JSON.stringify({ packageManager: "pnpm@latest" }), "pnpm-lock.yaml": "" }).steps, [["npm", "install", "-g", "pnpm@10.34.9"]]);
-    assert.deepEqual(plan({ "package.json": JSON.stringify({ packageManager: "yarn@4.5.1" }) }, "pnpm").steps, [["npm", "install", "-g", "pnpm@10.34.9"]]);
+    assert.deepEqual(plan({ "package.json": JSON.stringify({ packageManager: "pnpm@latest" }), "pnpm-lock.yaml": "" }).steps, [["npm", "install", "-g", "pnpm@10.34.10"]]);
+    assert.deepEqual(plan({ "package.json": JSON.stringify({ packageManager: "yarn@4.5.1" }) }, "pnpm").steps, [["npm", "install", "-g", "pnpm@10.34.10"]]);
     assert.deepEqual(plan({ "yarn.lock": "" }).steps, [["npm", "install", "-g", "yarn@1.22.22"]]);
     assert.deepEqual(plan({ "package.json": JSON.stringify({ packageManager: "yarn@1.22.19" }), "yarn.lock": "" }).steps, [["npm", "install", "-g", "yarn@1.22.19"]]);
     assert.deepEqual(plan({ "package.json": JSON.stringify({ packageManager: "yarn@4.5.1" }), "yarn.lock": "" }), {
-      name: "yarn", version: "4.5.1", from: "yarn.lock", steps: [["npm", "install", "-g", "corepack@0.36.0"], ["corepack", "enable", "yarn"], ["corepack", "install"]],
+      name: "yarn", version: "4.5.1", from: "yarn.lock", steps: [["npm", "install", "-g", "corepack@0.37.0"], ["corepack", "enable", "yarn"], ["corepack", "install"]],
     });
-    assert.deepEqual(plan({ "bun.lock": "" }).steps, [["npm", "install", "-g", "bun@1.4.4"]]);
+    assert.deepEqual(plan({ "bun.lock": "" }).steps, [["npm", "install", "-g", "bun@1.4.5"]]);
     // A missing pin stops the install, as pins.mjs does.
     const dir = folder({ "package.json": "{}", "bun.lock": "" });
     dirs.push(dir);
@@ -144,14 +144,14 @@ test("package-manager.test.mjs (d) the CLI in an installed project: name, comman
     writeFileSync(env, "");
     const done = pm(dir, ["setup"], { PATH: `${bin}${path.delimiter}${process.env.PATH}`, GITHUB_ENV: env });
     assert.equal(done.status, 0, done.stdout + done.stderr);
-    assert.equal(done.stdout, "$ npm install -g pnpm@10.34.9\npackage manager: pnpm 10.34.9 (pnpm-lock.yaml)\n");
-    assert.equal(readFileSync(log, "utf8"), "install -g pnpm@10.34.9\n");
+    assert.equal(done.stdout, "$ npm install -g pnpm@10.34.10\npackage manager: pnpm 10.34.10 (pnpm-lock.yaml)\n");
+    assert.equal(readFileSync(log, "utf8"), "install -g pnpm@10.34.10\n");
     assert.equal(readFileSync(env, "utf8"), "DEVOS_PACKAGE_MANAGER=pnpm\nCOREPACK_ENABLE_DOWNLOAD_PROMPT=0\n");
     // An npm project installs nothing: npm is Node's own.
     const npm = staged({}, { "package.json": "{}", "package-lock.json": "{}" });
     try {
       assert.equal(pm(npm, ["setup"], { PATH: `${bin}${path.delimiter}${process.env.PATH}`, GITHUB_ENV: env }).stdout, "package manager: npm (Node's own) (package-lock.json)\n");
-      assert.equal(readFileSync(log, "utf8"), "install -g pnpm@10.34.9\n");
+      assert.equal(readFileSync(log, "utf8"), "install -g pnpm@10.34.10\n");
     } finally {
       cleanup(npm);
     }

@@ -89,7 +89,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 26
           package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       # E85 (PR-101): the planner is the project's reviewer agent, on its own tool, in a job with no write token.
       - name: The planner's CLI, at its pin (PR-93)
@@ -253,7 +253,7 @@ jobs:
           done
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 26
           package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       # E85 (PR-101): the planner is the project's reviewer agent, on its own tool, in a job with no write token.
       - name: The planner's CLI, at its pin (PR-93)
@@ -357,7 +357,7 @@ jobs:
           done
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          node-version: 26
           package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       # E85 (PR-101): the planner is the project's reviewer agent, on its own tool, in a job with no write token.
       - name: The planner's CLI, at its pin (PR-93)

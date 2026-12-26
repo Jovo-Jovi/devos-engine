@@ -78,7 +78,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22
+          # PR-123: Node 26; a project whose packages are not ready sets DEVOS_NODE_VERSION.
+          node-version: ${{ vars.DEVOS_NODE_VERSION || '26' }}
           package-manager-cache: false # PR-94 (N3): no dependency cache, PR-117
       - name: The project's package manager, at its pin (PR-93, PR-112)
         run: node scripts/devos/package-manager.mjs setup
@@ -128,6 +129,8 @@ jobs:
         env:
           TARGET: ${{ inputs.target || 'production' }}
           DEVOS_FIREBASE: ${{ vars.DEVOS_FIREBASE }}
+          DEVOS_SUPABASE: ${{ vars.DEVOS_SUPABASE }}
+          DEVOS_SUPABASE_CLI_VERSION: ${{ vars.DEVOS_SUPABASE_CLI_VERSION }}
         run: |
           locked() {
             npm ci --prefix "devos/tools/$1" --ignore-scripts --no-audit --no-fund > "$RUNNER_TEMP/tools-$1.log" 2>&1 \
@@ -139,6 +142,15 @@ jobs:
           locked vercel vercel "$(node scripts/devos/pins.mjs vercel)"
           if [ -f firebase.json ] && [ "$DEVOS_FIREBASE" = "true" ] && [ "$TARGET" = "production" ]; then
             locked firebase firebase-tools "$(node scripts/devos/pins.mjs firebase)"
+          fi
+          # PR-123: the CLI the database step runs, which holds the project's keys, from its lockfile too.
+          if [ -f supabase/config.toml ] && [ "$DEVOS_SUPABASE" = "true" ] && [ "$TARGET" = "production" ]; then
+            spec=$(node scripts/devos/pins.mjs supabase)
+            if [ -n "$DEVOS_SUPABASE_CLI_VERSION" ] && [ "$spec" != "supabase@$(node -p "require('./devos/tools/supabase/package.json').dependencies.supabase")" ]; then
+              echo "::error title=Dev OS::DEVOS_SUPABASE_CLI_VERSION asks for $spec, but the deploy runs only the version locked in devos/tools/supabase: delete the variable. Nothing was deployed."; exit 1
+            fi
+            locked supabase supabase "$spec"
+            echo "$PWD/devos/tools/supabase/node_modules/.bin" >> "$GITHUB_PATH"
           fi
       # Storage module (PR-26): before anything moves, prove the production bucket with the production
       # keys: write a probe object, read it back from the public URL, delete it. Nothing is kept.
@@ -167,12 +179,6 @@ jobs:
           echo "::notice title=Dev OS::R2 bucket writable with the production keys and readable at its public URL."
       # Backend module (PR-18): the database moves before the app, and only after an encrypted backup.
       # A failure here stops the job: the old app keeps running against the old schema.
-      - name: Supabase CLI
-        if: hashFiles('supabase/config.toml') != '' && vars.DEVOS_SUPABASE == 'true' && (inputs.target || 'production') == 'production'
-        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
-        with:
-          # Pinned (PR-33): "latest" asks GitHub's API, which rate-limits shared runners.
-          version: ${{ vars.DEVOS_SUPABASE_CLI_VERSION || '2.120.0' }}
       - name: Database — encrypted backup, then migrations
         if: hashFiles('supabase/config.toml') != '' && vars.DEVOS_SUPABASE == 'true' && (inputs.target || 'production') == 'production'
         timeout-minutes: 15

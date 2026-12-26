@@ -38,7 +38,8 @@ the OIDC permission (PR-61) · branch code never runs in a job that holds a writ
 recomputed from main (PR-90) · only your merge reaches main: a product PASS merges into its unit's branch, and a
 unit reaches main only by your merge of its acceptance pull request; tests, a PASS, a finished task or a preview never
 authorize it (PR-91) · secrets never enter a file · fetch, never paste (PR-02) · a usage limit is a wait, not a failure
-(PR-12, PR-29) · the CLIs and the third-party actions are installed at pinned versions (PR-33, PR-93).
+(PR-12, PR-29) · the CLIs and the third-party actions are installed at pinned versions (PR-33, PR-93) · the workflows
+run Node 26 (PR-123).
 
 ## 2. The flows
 
@@ -161,9 +162,9 @@ before the report job posts it; each token is in the steps that use it (PR-90). 
 
 **Production.** Push to main by you (your merge of a unit's acceptance pull request, PR-91) → `devos-deploy`: `which` skips the runner's auto-merges (the label
 `devos:auto-merged`, or a pull request merged by a bot account, PR-90) →
-settings check (PR-27) → guards → the deploy's CLIs from their lockfiles (`devos/tools/vercel` and, for Firebase,
-`devos/tools/firebase`: `npm ci --ignore-scripts` in a step with no secret, each at the version `tool_versions` pins,
-PR-95) → storage preflight (PR-26) → database backup + migrations (PR-18) → Firestore rules + seed (PR-26) → Vercel
+settings check (PR-27) → guards → the deploy's CLIs from their lockfiles (`devos/tools/vercel`; for Firebase,
+`devos/tools/firebase`; for Supabase, `devos/tools/supabase`, PR-123: `npm ci --ignore-scripts` in a step with no secret,
+each at the version `tool_versions` pins, PR-95) → storage preflight (PR-26) → database backup + migrations (PR-18) → Firestore rules + seed (PR-26) → Vercel
 build and upload (`vercel-deploy.sh`, PR-16, PR-24) → strict smoke test with `probe.mjs`. No secret is at the job's
 level: each is only in the step that uses it, and the Vercel token only in the settings check, which lists the
 Vercel project's variable names (PR-96), and the Deploy step (PR-95).
@@ -279,7 +280,7 @@ workflow may start late.
 | `run-checks.mjs` | module checks, then guards, typecheck, lint, test, build, e2e → `.devos/ci-results.json`; a Node stack runs its `package.json` scripts with its own package manager (`package-manager.mjs`, PR-112), any other toolchain runs `stack.commands` once its manifest exists, after `install` (PR-48); `--install-only` runs just the install, before the builder. Every check, the Supabase CLI's included, has a time limit (`check_timeout_minutes`, 30) within a budget for all of them (`checks_budget_minutes`, 60): a check that passes it is stopped with everything it started and recorded as `timeout`, with its log, and a check left when the budget is used up is not started. A check gets no input, and what it leaves running is ended when it ends. Playwright's browser install for `e2e` has 10 minutes and its log `e2e-install.log`. Ctrl-C ends the running checks too, and nothing is written (PR-70) |
 | `checks-status.sh` | posts `devos/checks`; in the cycle, from `publish`, its description starting `work:` (PR-90) |
 | `vercel-deploy.sh` | git-less prebuilt upload, prints only a real URL; `devos-deploy` only, as the cycle makes no preview (PR-90); the Vercel CLI `DEVOS_VERCEL_BIN` names (`devos-deploy`: the one locked in `devos/tools/vercel`, PR-95), else its pinned version (PR-93) |
-| `pins.mjs` | the exact version of each tool a workflow installs, from `tool_versions` in the `devos.config.json` beside its own copy (main's, in a trusted job): an npm spec for each agent tool installed from npm (the registry, PR-106), firebase-tools, the Vercel CLI, the package managers (pnpm, Yarn 1, bun, and corepack for Yarn 2+, PR-112), and each checked package (Cursor's) with its SHA-256; it fails on `latest`, a range or a missing pin (PR-93) |
+| `pins.mjs` | the exact version of each tool a workflow installs, from `tool_versions` in the `devos.config.json` beside its own copy (main's, in a trusted job): an npm spec for each agent tool installed from npm (the registry, PR-106), firebase-tools, the Vercel CLI, the Supabase CLI (`DEVOS_SUPABASE_CLI_VERSION` first when it is set, PR-123), the package managers (pnpm, Yarn 1, bun, and corepack for Yarn 2+, PR-112), and each checked package (Cursor's) with its SHA-256; it fails on `latest`, a range or a missing pin (PR-93) |
 | `package-manager.mjs` | PR-112: the project's package manager, npm, pnpm, yarn or bun: `stack.package_manager` in `devos.config.json` (written by `devos init`, `devos adopt` and `devos upgrade`), else its lockfile, then `package.json` `packageManager`, then npm, which ships with Node; `DEVOS_PACKAGE_MANAGER` comes first, written by `setup` from main's checkout, so the trusted jobs install and run what main names. `setup` installs it at its pin (the project's own exact `packageManager` version, else `tool_versions`; Yarn 2+ through Corepack; npm is Node's own); `command install` (`npm ci`, `pnpm install --frozen-lockfile`, `yarn install --immutable` or `--frozen-lockfile`, `bun install --frozen-lockfile`), `command run <script>` and `command exec <bin>` print the line `ci.yml`, `devos-work.yml` and `devos-deploy.yml` run; `run-checks.mjs`, `screens.mjs`, `probe.mjs`, `readiness.mjs`, `loop.mjs` and `unit.mjs` use the same |
 | `screens.mjs` · `probe.mjs` | motion evidence for the visual check: settled screenshot, filmstrip, reduced-motion screenshot and layout shift in `.devos/screens/motion.json` (PR-35), the two screenshots at 2× (`screenshot_scale`, PR-87), with each capture's console errors, failed requests and axe result (PR-51); the local build is served by `stack.preview` (`next start` when it is empty); strict reachability probe |
 | `screens.test.mjs` | self-test of that capture (the fence `- Screens:` line, frame pick, filmstrip, layout shift, console errors, failed requests, axe) |
@@ -412,7 +413,8 @@ A UI fence carries a header line `- Screens: \`<name> <path>[ click|hover|focus 
   | `DEVOS_SUPABASE` | true · **unset** | deploy step: database backup, then migrations | `devos/setup.json` `supabase-var` |
   | `DEVOS_R2` | true · **unset** | deploy step: storage preflight | `devos/setup.json` `r2-var` |
   | `DEVOS_FIREBASE` | true · **unset** | deploy step: Firestore rules, then seed | `devos/setup.json` `firebase-var` |
-  | `DEVOS_SUPABASE_CLI_VERSION` | a version · **2.120.0** | the Supabase CLI every workflow installs (pinned: "latest" calls a rate-limited GitHub API) | PR-33 |
+  | `DEVOS_SUPABASE_CLI_VERSION` | an exact version, 2.99.0 or newer · **not set** (the engine's pin, 2.120.0) | the Supabase CLI `ci` and the cycle's work job install from npm; `latest` is refused. `devos-deploy` runs only the version locked in `devos/tools/supabase`, and stops before anything moves when this asks for another | PR-33, PR-123 |
+  | `DEVOS_NODE_VERSION` | a Node version (22, 24) · **26 (not set)** | the Node that `ci`, the cycle's work job and `devos-deploy` run the project's own code on: for a project with a package that does not run on 26 yet. Every other job stays on 26 | PR-123 |
   | `DEVOS_HEAVY` | **notify** · hold | heavy runs are announced; hold also waits for `/devos go` | PR-20 |
   | `DEVOS_CURSOR_ACCOUNT` | **1** · 2 | the Cursor account (builder) a run starts with | PR-29 |
   | `DEVOS_CLAUDE_ACCOUNT` | **1** · 2 | the Claude account (review, planning, revision) a run starts with | PR-29 |
@@ -500,7 +502,8 @@ A UI fence carries a header line `- Screens: \`<name> <path>[ click|hover|focus 
 | Deploy fails (database paused, wrong key) | stops before the app moves, with the reason | fix the setting; a failed deploy re-runs when setup completes |
 | The automation itself misbehaves | — | file a "Dev OS method fix" with the run link |
 | A run shows "Action required: this workflow file may be malicious" | nothing runs until approved | check the last change to the workflow (usually a step given many secrets); if it is yours, approve once, then fix it with a method fix |
-| `ci` or the cycle fails at "Supabase CLI" with "rate limit exceeded" | — (the version is pinned, so this needs a changed or wrong `DEVOS_SUPABASE_CLI_VERSION`) | set the variable to an existing release, or delete it |
+| `ci` or the cycle fails at "Supabase CLI", or the deploy stops on `DEVOS_SUPABASE_CLI_VERSION` | — (the version is pinned, so this needs a changed or wrong variable) | set the variable to an exact version npm has (2.99.0 or newer), or delete it; a deploy needs it deleted |
+| The project's install, tests or build fail only since the workflows moved to Node 26 | — | set `DEVOS_NODE_VERSION` to 24 or 22 and re-run; update the package that fails, then delete the variable |
 | Everything must stop | — | set `DEVOS_PAUSED` = true (every `devos-*` workflow stops) |
 
 Every stop that needs you ends with **Cause** and **What you can do**: one to three choices from the fixed menu of

@@ -2,6 +2,22 @@
 
 The notable changes of each DEV_OS Engine release. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.15.2 — 2026-12-26
+
+Run `git pull` in the engine folder, then `devos upgrade` in a project's folder. Your computer needs nothing new: the
+engine still runs on Node.js 22 or newer.
+
+- **The workflows run Node 26 (PR-123).** Node 22 stops getting fixes on 2027-04-30, and 26 is the long-term version
+  now. If a package of your project does not run on it yet, set the repository variable `DEVOS_NODE_VERSION` to 24 or
+  22: `ci`, the cycle's work job and the deploy then run your code on that one.
+- **No action runs on Node 20 any more.** GitHub removed it from its runners in September. `astral-sh/setup-uv` (Python
+  projects) moves to 10.4.2. The Supabase CLI now comes from npm at its pinned version, not through `supabase/setup-cli`,
+  and the deploy installs it from a lockfile, like the Vercel CLI and firebase-tools.
+- **If you set `DEVOS_SUPABASE_CLI_VERSION`:** it must be an exact version, 2.99.0 or newer. The deploy runs only the
+  engine's locked version (2.120.0), and stops before anything moves while the variable asks for another: delete it.
+- **Newer tools.** Vercel CLI 69.1.0 (the older one did not pick Node 26 by itself), firebase-tools 15.39.0, pnpm
+  10.34.10, Bun 1.4.5 and Corepack 0.37.0. A project that sets its own `tool_versions` keeps them.
+
 ## 1.15.1 — 2026-12-24
 
 Run `git pull` in the engine folder, then `devos upgrade` in a project's folder. Upgrade a project before you switch it
