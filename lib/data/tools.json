@@ -55,6 +55,8 @@
             "claude-fable-5",
             "claude-fable-5-1-thinking",
             "claude-fable-5-thinking-high",
+            "claude-opus-5-6",
+            "claude-sonnet-5-6",
             "claude-opus-5-5",
             "claude-sonnet-5-5",
             "claude-haiku-5-5",
@@ -65,6 +67,14 @@
           "id": "gpt",
           "label": "GPT on Cursor",
           "models": [
+            "gpt-6.3-astra",
+            "gpt-6.2-sol",
+            "gpt-6.2-astra",
+            "gpt-6.1-sol",
+            "gpt-6.1-terra",
+            "gpt-6-astra",
+            "gpt-6-sol",
+            "gpt-6-luna",
             "gpt-5.6-sol",
             "gpt-5.6-terra",
             "gpt-5.6-luna",
@@ -75,8 +85,11 @@
           "id": "gemini",
           "label": "Gemini on Cursor",
           "models": [
-            "gemini-4-argon",
             "gemini-4-carbon",
+            "gemini-4-neon",
+            "gemini-4-hydrogen",
+            "gemini-helium",
+            "gemini-4-argon",
             "gemini-3.1-pro",
             "gemini-3.8-flash"
           ]
@@ -127,11 +140,12 @@
             "claude-fable-5-1",
             "claude-fable-5-1-thinking-high",
             "claude-fable-5",
+            "claude-opus-5-6",
+            "claude-sonnet-5-6",
             "claude-opus-5-5",
             "claude-sonnet-5-5",
             "claude-haiku-5-5",
             "claude-opus-4-5",
-            "claude-sonnet-4-5",
             "claude-haiku-4-5"
           ]
         }
@@ -159,10 +173,16 @@
       "seedGroups": [
         {
           "id": "gpt",
-          "label": "GPT-5 Codex",
+          "label": "GPT",
           "models": [
-            "gpt-5.1-codex",
-            "gpt-5-codex",
+            "gpt-6.3-astra",
+            "gpt-6.2-sol",
+            "gpt-6.2-astra",
+            "gpt-6.1-sol",
+            "gpt-6.1-terra",
+            "gpt-6-astra",
+            "gpt-6-sol",
+            "gpt-6-luna",
             "gpt-5.6-sol"
           ]
         }
@@ -192,11 +212,12 @@
           "id": "gemini",
           "label": "Gemini",
           "models": [
-            "gemini-4-argon",
-            "gemini-3.1-pro",
-            "gemini-3.8-flash",
-            "gemini-2.5-pro",
-            "gemini-2.5-flash"
+            "gemini-4-carbon",
+            "gemini-4-neon",
+            "gemini-4-hydrogen",
+            "gemini-helium",
+            "gemini-3.1-pro-preview",
+            "gemini-3.8-flash"
           ]
         }
       ]

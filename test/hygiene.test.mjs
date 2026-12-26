@@ -23,9 +23,9 @@ const count = (text, needle) => text.split(needle).length - 1;
 test("hygiene.test.mjs (a) pins.mjs gives each tool's exact version from devos.config.json, and refuses anything else", () => {
   const specs = Object.fromEntries(Object.keys(PACKAGES).map((tool) => [tool, pin(defaults, tool)]));
   assert.deepEqual(specs, {
-    claude: "@anthropic-ai/claude-code@2.1.310",
-    codex: "@openai/codex@0.164.0",
-    gemini: "@google/gemini-cli@0.65.0",
+    claude: "@anthropic-ai/claude-code@2.1.354",
+    codex: "@openai/codex@0.177.4",
+    gemini: "@google/gemini-cli@0.73.0",
     firebase: "firebase-tools@15.34.1",
     vercel: "vercel@65.2.0",
     pnpm: "pnpm@10.34.9",
@@ -56,7 +56,7 @@ test("hygiene.test.mjs (b) in an installed project, pins.mjs reads the devos.con
     const script = path.join(project, "scripts", "devos", "pins.mjs");
     // From anywhere: a trusted job runs main's copy ($T) from another folder.
     const run = (args) => spawnSync(process.execPath, [script, ...args], { cwd: tmpdir(), encoding: "utf8", windowsHide: true });
-    assert.deepEqual([run(["claude"]).status, run(["claude"]).stdout], [0, "@anthropic-ai/claude-code@2.1.310\n"]);
+    assert.deepEqual([run(["claude"]).status, run(["claude"]).stdout], [0, "@anthropic-ai/claude-code@2.1.354\n"]);
     assert.equal(run(["vercel"]).stdout, "vercel@65.2.0\n");
     const other = path.join(project, "other.json");
     writeFileSync(other, JSON.stringify({ tool_versions: { pnpm: "latest" } }));

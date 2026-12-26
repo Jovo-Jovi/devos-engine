@@ -99,8 +99,17 @@ test("agents-kit.test.mjs cursor groups come from seeds plus reported ids", () =
     // E76: the three models Cursor offers that the engine's refresh found missing (E75); Claude Fable 5.2 stays first.
     const cursorSeeds = tools.tools.find((tool) => tool.id === "cursor").seedGroups;
     assert.deepEqual(cursorSeeds.find((group) => group.id === "claude").models, ["claude-fable-5-2", "claude-fable-5-1", "claude-fable-5",
-      "claude-fable-5-1-thinking", "claude-fable-5-thinking-high", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-haiku-5-5-thinking"]);
-    assert.deepEqual(cursorSeeds.find((group) => group.id === "gemini").models, ["gemini-4-argon", "gemini-4-carbon", "gemini-3.1-pro", "gemini-3.8-flash"]);
+      "claude-fable-5-1-thinking", "claude-fable-5-thinking-high", "claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5", "claude-haiku-5-5-thinking"]);
+    assert.deepEqual(cursorSeeds.find((group) => group.id === "gemini").models, ["gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-helium",
+      "gemini-4-argon", "gemini-3.1-pro", "gemini-3.8-flash"]);
+    // E104: the GPT-6 models, newest first; Codex offers the same ones.
+    const gpt6 = ["gpt-6.3-astra", "gpt-6.2-sol", "gpt-6.2-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-astra", "gpt-6-sol", "gpt-6-luna"];
+    assert.deepEqual(cursorSeeds.find((group) => group.id === "gpt").models, [...gpt6, "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-5.5"]);
+    const seedsOf = (id) => tools.tools.find((tool) => tool.id === id).seedGroups.flatMap((group) => group.models);
+    assert.deepEqual(seedsOf("codex"), [...gpt6, "gpt-5.6-sol"]);
+    // E104: a model its provider retired, or answers with another one, is not offered on that provider's own CLI.
+    assert.deepEqual(seedsOf("gemini"), ["gemini-4-carbon", "gemini-4-neon", "gemini-4-hydrogen", "gemini-helium", "gemini-3.1-pro-preview", "gemini-3.8-flash"]);
+    assert.equal(seedsOf("claude").includes("claude-sonnet-4-5"), false);
   } finally {
     restore();
   }
@@ -115,7 +124,7 @@ test("agents-kit.test.mjs claude seeds stay offered when the CLI is signed in", 
     const ids = claude.groups.flatMap((group) => group.models.map((model) => model.id));
     // E74: Claude Fable 5.2 (claude-fable-5-2, released 2026-11-09) is offered first.
     assert.equal(claude.seedGroups[0].models[0], "claude-fable-5-2");
-    for (const seed of ["claude-fable-5-2", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
+    for (const seed of ["claude-fable-5-2", "claude-opus-5-6", "claude-sonnet-5-6", "claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"]) {
       assert.equal(ids.includes(seed), true, seed);
     }
   } finally {

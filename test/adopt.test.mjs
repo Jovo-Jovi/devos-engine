@@ -795,7 +795,7 @@ test("adopt.test.mjs (v) E81: names that differ from DEV_OS's only in letter cas
   const labels = modelOptions(detected, false, true).map((option) => option.label);
   assert.equal(labels.includes(`Cursor CLI · grok-4.7-high — ${MODEL_MARKS.listed}`), true);
   assert.equal(labels.includes(`Claude Code · claude-opus-5-5 — ${MODEL_MARKS.effort}`), true);
-  assert.equal(labels.includes("Gemini CLI · gemini-2.5-pro"), true);
+  assert.equal(labels.includes("Gemini CLI · gemini-4-carbon"), true);
   assert.equal(agentListNote(), "Cursor CLI lists the models of your account (\"listed by your account\"); Claude Code, Codex CLI and Gemini CLI do not, so their lists are DEV_OS's. Claude Code and Codex CLI ask the effort after the model (\"effort asked next\"); Cursor CLI's model id carries its effort. On GitHub each tool runs with a key of its own: devos asks for the keys of the tools you choose (and of your modules, a database's among them) at the Keys step, before anything reaches GitHub.");
 });
 

@@ -348,10 +348,10 @@
     }
   },
   "tool_versions": {
-    "$comment": "PR-93 (M3): the exact version of each tool the workflows install, read by scripts/devos/pins.mjs. A project may set its own in devos/project.json; devos upgrade brings the engine's. Each npm package is its newest release at least two weeks old when the engine pinned it; cursor is the agent package Cursor's installer served then (it lists no older one), checked by the SHA-256 of its linux/x64 download.",
-    "claude": "2.1.310",
-    "codex": "0.164.0",
-    "gemini": "0.65.0",
+    "$comment": "PR-93 (M3): the exact version of each tool the workflows install, read by scripts/devos/pins.mjs. A project may set its own in devos/project.json; devos upgrade brings the engine's. Each npm package is its newest release at least two weeks old when the engine pinned it, except claude and codex (E104, 2026-12-24), pinned newer because they know Opus 5.6 and Sonnet 5.6, and GPT-6.3 Astra; cursor is the agent package Cursor's installer served then (it lists no older one), checked by the SHA-256 of its linux/x64 download.",
+    "claude": "2.1.354",
+    "codex": "0.177.4",
+    "gemini": "0.73.0",
     "firebase": "15.34.1",
     "vercel": "65.2.0",
     "pnpm": "10.34.9",

@@ -1,0 +1,18 @@
+{
+  "CHANGELOG.md": "9a53293e759d53f678db10df0042e2937d4db9574644407219d134fdd7f39c51",
+  "README.md": "680b03b6c39f427b6556a8e78974b7845d8596413f9eca8304da231fe6029c01",
+  "dev/MAINTAINERS.md": "3a8cca662b842e230d2cadf1a8b05a84295bf8a607671175d52f02c2a783a1fe",
+  "lib/data/tools.json": "38c4a8e07d8bc6c556c855dfff1f6827814283c4ab9656c2e837ba58fae0c37f",
+  "lib/model-check.mjs": "223081fa7645b64964ac4737fe533f15e6f1e360e6114637b5480691776f10be",
+  "package.json": "6ed0db23d5c78ed79213a6717c9c6ec1cc482fd53d7ca96e419feb745e27758a",
+  "payload/files/devos/engine.defaults.json": "1a4d6f53f759217fcc5f996609c7dab0c2520533ce5450826c794bc85b348593",
+  "payload/manifest.json": "cfdfa3616b90f23ae91c06168c8decb553675da93f0f0a260670bddc7704e73d",
+  "test/adopt.test.mjs": "afb6ead8c12ae4e35d04dab30ce44e510339c6ec30afdcb8cc4304b7bfcbe9cc",
+  "test/agents-kit.test.mjs": "b4bf8814dec17d5d8cc8e7bad4ab4b4caf4196f2930c8521c7379fd765f81337",
+  "test/fixtures/agent-calls.json": "60f2bf7c677367e0bee3d6e46a67139cd05806c7572baa2e0c1969154fa433ac",
+  "test/hygiene.test.mjs": "e7ec78a163da7c71feceb45693c7f7290c0e56b9c039e0da1b0585b0c8314f12",
+  "test/init.test.mjs": "9dd226388c1910b76093ce6eca5bce9cfd2df306a3e70cb2d602c84bc0abb8f4",
+  "test/model-check.test.mjs": "d42660e288964c4f120fc1794630cd0358b763514b0dda81392b3ee2871a5e49",
+  "test/version.test.mjs": "6417f93a5f9e5a0f4e66ac1492836d348749c08f9d9120b76a14ee8f5195dfa4",
+  "tools/models-refresh.mjs": "0366d28f465b5c21911cb03b75f03bb08ca8e342d8b99393d932f7f1cff86304"
+}

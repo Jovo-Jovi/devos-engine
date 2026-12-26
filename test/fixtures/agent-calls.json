@@ -413,7 +413,7 @@
           "argv": [
             "install",
             "-g",
-            "@anthropic-ai/claude-code@2.1.310"
+            "@anthropic-ai/claude-code@2.1.354"
           ],
           "stdin": ""
         }
@@ -472,7 +472,7 @@
           "argv": [
             "install",
             "-g",
-            "@openai/codex@0.164.0"
+            "@openai/codex@0.177.4"
           ],
           "stdin": ""
         }
@@ -488,7 +488,7 @@
           "argv": [
             "install",
             "-g",
-            "@google/gemini-cli@0.65.0"
+            "@google/gemini-cli@0.73.0"
           ],
           "stdin": ""
         }

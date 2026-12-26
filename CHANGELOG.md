@@ -2,6 +2,24 @@
 
 The notable changes of each DEV_OS Engine release. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.15.1 — 2026-12-24
+
+Run `git pull` in the engine folder, then `devos upgrade` in a project's folder. Upgrade a project before you switch it
+to one of the new models: the workflows' older Claude Code and Codex CLI do not know them.
+
+- **The December models are offered.** Claude Opus 5.6 and Sonnet 5.6 (Claude Code and Cursor); GPT-6 to GPT-6.3 (Codex
+  and Cursor); Gemini 4 Carbon, Neon and Hydrogen, and Gemini Helium (Gemini CLI and Cursor). `devos models check`
+  suggests a newer model of your role's line, and nothing switches until you confirm.
+- **The CLIs that run them.** The workflows install Claude Code 2.1.354, Codex CLI 0.177.4 and Gemini CLI 0.73.0. The
+  first two are less than two weeks old at this release, a named exception to the engine's rule. A project that sets its
+  own `tool_versions` keeps them.
+- **Retired models are no longer offered.** Codex: `gpt-5-codex` and `gpt-5.1-codex` (shut down). Claude Code:
+  `claude-sonnet-4-5` (retired). Gemini CLI: `gemini-4-argon`, `gemini-2.5-pro` and `gemini-2.5-flash` (Google answers
+  them with another model), and `gemini-3.1-pro` is now `gemini-3.1-pro-preview`, its real name. A project already set to
+  one of them is not changed: choose another with `devos models set`.
+- **Gemini 4 on the Gemini CLI is not tested.** Google says that CLI is not tuned for Gemini 4. Try a small task first.
+- **`node tools/models-refresh.mjs` names a model with no version**, such as `gemini-helium`, for the engine's maintainer.
+
 ## 1.15.0 — 2026-12-10
 
 Run `git pull` in the engine folder, then `devos upgrade` in a project's folder.

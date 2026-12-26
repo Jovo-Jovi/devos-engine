@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { baseIds, checkLine, checkRoles, judgeModel, loadTools, modelLine, newerModels, offeredIds, offeredModels } from "../lib/model-check.mjs";
+import { baseIds, checkLine, checkRoles, judgeModel, loadTools, modelLine, newerModels, offeredIds, offeredModels, unversionedModels } from "../lib/model-check.mjs";
 import { modelsCheckCommand } from "../lib/models.mjs";
 import { startUiServer } from "../lib/ui-server.mjs";
 import { cleanup, stage } from "./harness.mjs";
@@ -103,6 +103,13 @@ test("model-check.test.mjs (a) a model id as its line and version, and how a mod
   const cursorLive = ["grok-4.7-low", "grok-4.7-xhigh-fast", "claude-opus-5-5-max", "claude-opus-5-5-none-fast", "claude-fable-5-1-thinking-high-fast",
     "gpt-5.6-sol-none", "gpt-5.6-sol-xhigh", "gpt-5.3-codex", "gemini-4-carbon-medium", "cursor-grok-4.6-high"];
   assert.deepEqual(newerModels(cursorSeeds, cursorLive), ["claude-fable-5-1-thinking", "gemini-4-carbon"]);
+  // E104: a listed name with no number has no version to compare. It is named once, without its effort, and only when the
+  // engine's list leaves it out; an older name with a number in it (gpt-4o, o3) is not one of these.
+  const helium = ["auto", "gemini-helium-minimal", "gemini-helium-xhigh", "gemini-4-carbon-low", "muse-wonder", "gpt-4o", "o3"];
+  assert.deepEqual(newerModels(["gemini-4-carbon", "muse-wonder"], helium), []);
+  assert.deepEqual(unversionedModels(["gemini-4-carbon", "muse-wonder"], helium), ["gemini-helium"]);
+  assert.deepEqual(unversionedModels(["gemini-helium", "muse-wonder"], helium), []);
+  assert.deepEqual(judgeModel("gemini-helium", helium), { status: "current", suggestion: "" });
 });
 
 test("model-check.test.mjs (b) each tool's list: the tool's own, its provider's with a key from the environment, else the engine's", async () => {
@@ -233,7 +240,7 @@ test("model-check.test.mjs (e) tools/models-refresh.mjs adds the newer models a 
     const stub = path.join(dir, "fetch-stub.mjs");
     writeFileSync(stub, `globalThis.fetch = async (url) => {
   if (!String(url).startsWith("https://api.anthropic.com/")) return { ok: false, status: 401, json: async () => ({}) };
-  return { ok: true, status: 200, json: async () => ({ data: ["claude-fable-5-3", "claude-fable-5-2", "claude-opus-5-5", "claude-opus-4-1", "claude-sonnet-5-5-20261101"].map((id) => ({ id })) }) };
+  return { ok: true, status: 200, json: async () => ({ data: ["claude-fable-5-3", "claude-fable-5-2", "claude-opus-5-5", "claude-opus-4-1", "claude-sonnet-5-5-20261101", "claude-nova"].map((id) => ({ id })) }) };
 };
 `);
     // Only node on PATH: no tool lists its own models, so only Claude Code is checked, through its provider.
@@ -242,7 +249,9 @@ test("model-check.test.mjs (e) tools/models-refresh.mjs adds the newer models a 
     const looked = run();
     assert.equal(looked.status, 0, looked.stderr);
     const claudeLine = looked.stdout.split("\n").find((line) => line.startsWith("claude:"));
-    assert.ok(claudeLine.startsWith("claude: Anthropic's models API, 5 models; newer: claude-fable-5-3; not listed now: "), claudeLine);
+    assert.ok(claudeLine.startsWith("claude: Anthropic's models API, 6 models; newer: claude-fable-5-3; not listed now: "), claudeLine);
+    // E104: a listed model with no version is named, and never added.
+    assert.ok(claudeLine.trimEnd().endsWith("; also listed, no version to compare: claude-nova"), claudeLine);
     assert.equal(looked.stdout.includes("cursor: not checked (Cursor CLI is not installed here)"), true, looked.stdout);
     assert.equal(looked.stdout.includes("sk-ant-test"), false);
     assert.equal(readFileSync(file, "utf8"), readFileSync(path.join(root, "lib", "data", "tools.json"), "utf8"));
